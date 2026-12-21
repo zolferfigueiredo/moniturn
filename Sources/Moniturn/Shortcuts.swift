@@ -32,9 +32,17 @@ nonisolated struct Shortcut: Codable, Equatable {
     }
 }
 
+/// What a global shortcut does. The raw value is its Carbon hot key ID; 2 is the probe's.
+nonisolated enum HotKeyAction: UInt32, CaseIterable {
+    case picker = 1, rotate = 3
+
+    var defaultsKey: String { self == .picker ? "shortcut" : "rotateShortcut" }
+    var standard: Shortcut? { self == .picker ? .standard : nil }
+}
+
 // Carbon hot keys are the global shortcuts that need no Accessibility or Input Monitoring permission.
-private var hotKey: EventHotKeyRef?
-private let pickerHotKey: UInt32 = 1, probeHotKey: UInt32 = 2
+private var hotKeys: [HotKeyAction: EventHotKeyRef] = [:]
+private let probeHotKey: UInt32 = 2
 
 func registerHotKey(_ shortcut: Shortcut, id: UInt32) -> EventHotKeyRef? {
     let modifiers = [(NSEvent.ModifierFlags.command, cmdKey), (.shift, shiftKey), (.option, optionKey), (.control, controlKey)]
@@ -52,16 +60,30 @@ func isTaken(_ shortcut: Shortcut) -> Bool {
     return false
 }
 
-/// nil while a shortcut is being recorded, so pressing it records it instead of opening the picker.
-func setHotKey(_ shortcut: Shortcut?) {
-    if let hotKey { UnregisterEventHotKey(hotKey) }
-    hotKey = shortcut.flatMap { registerHotKey($0, id: pickerHotKey) }
+func setHotKey(_ shortcut: Shortcut?, for action: HotKeyAction) {
+    if let hotKey = hotKeys.removeValue(forKey: action) { UnregisterEventHotKey(hotKey) }
+    hotKeys[action] = shortcut.flatMap { registerHotKey($0, id: action.rawValue) }
+}
+
+/// All off while a shortcut is being recorded, so pressing any of them records it instead of acting.
+func setHotKeys(on: Bool) {
+    for action in HotKeyAction.allCases { setHotKey(on ? delegate.shortcut(for: action) : nil, for: action) }
 }
 
 func installHotKeyHandler() {
     var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-    InstallEventHandler(GetEventDispatcherTarget(), { _, _, _ in
-        MainActor.assumeIsolated { screenPicker.show() }  // Carbon calls it on the main thread
+    InstallEventHandler(GetEventDispatcherTarget(), { _, event, _ in
+        var id = EventHotKeyID()
+        GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                          MemoryLayout<EventHotKeyID>.size, nil, &id)
+        let action = HotKeyAction(rawValue: id.id)
+        MainActor.assumeIsolated {  // Carbon calls it on the main thread
+            switch action {
+            case .picker: screenPicker.show()
+            case .rotate: delegate.rotateScreenUnderPointer()
+            case nil: break
+            }
+        }
         return noErr
     }, 1, &pressed, nil, nil)
 }

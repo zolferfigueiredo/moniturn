@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.menu = menu
         UNUserNotificationCenter.current().delegate = self
         installHotKeyHandler()
-        setHotKey(shortcut)
+        setHotKeys(on: true)
 
         let updates = Timer(timeInterval: 3600, target: self, selector: #selector(autoCheck), userInfo: nil, repeats: true)
         updates.tolerance = 600
@@ -33,16 +33,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Task { showUpdateComplete() }  // after launch finishes, not in the middle of it
     }
 
-    /// The shortcut that opens the picker: ⌥⌘P until another is recorded, none once it is removed.
-    var shortcut: Shortcut? {
-        guard let data = defaults.data(forKey: "shortcut") else { return .standard }
+    /// The picker's is ⌥⌘P until another is recorded, rotation's none until one is. Removed, either is none.
+    func shortcut(for action: HotKeyAction) -> Shortcut? {
+        guard let data = defaults.data(forKey: action.defaultsKey) else { return action.standard }
         return (try? JSONDecoder().decode(Shortcut?.self, from: data)) ?? nil
     }
 
-    func setShortcut(_ shortcut: Shortcut?) {
-        defaults.set(try? JSONEncoder().encode(shortcut), forKey: "shortcut")
-        log.notice("shortcut = \(shortcut?.label ?? "none", privacy: .public)")
-        setHotKey(shortcut)
+    func setShortcut(_ shortcut: Shortcut?, for action: HotKeyAction) {
+        defaults.set(try? JSONEncoder().encode(shortcut), forKey: action.defaultsKey)
+        log.notice("\(action.defaultsKey, privacy: .public) = \(shortcut?.label ?? "none", privacy: .public)")
+        setHotKey(shortcut, for: action)
     }
 }
 

@@ -82,7 +82,8 @@ struct GeneralSettings: View {
                     Picker(tr("language"), selection: Binding(get: { Language.current }, set: { delegate.chooseLanguage($0) })) {
                         ForEach(Language.allCases, id: \.self) { Text("\($0.flag) \($0.name)").tag($0) }
                     }
-                    LabeledContent(tr("picker")) { ShortcutView() }
+                    LabeledContent(tr("picker")) { ShortcutView(action: .picker) }
+                    LabeledContent(tr("rotate_shortcut")) { ShortcutView(action: .rotate) }
                 }
             }
             .formStyle(.grouped)
@@ -91,18 +92,22 @@ struct GeneralSettings: View {
 }
 
 struct ShortcutView: NSViewRepresentable {
-    func makeNSView(context: Context) -> ShortcutField { ShortcutField() }
+    let action: HotKeyAction
+    func makeNSView(context: Context) -> ShortcutField { ShortcutField(action) }
     func updateNSView(_ field: ShortcutField, context: Context) { field.show() }
 }
 
-/// A button that records the shortcut, and a ✕ that removes it. It has to take ⌘ or ⌃, and be free in other apps.
+/// A button that records the shortcut, and a ✕ that removes it. It has to take ⌘ or ⌃, and be free in other apps
+/// and in Moniturn's other shortcut.
 final class ShortcutField: NSStackView {
+    private let action: HotKeyAction
     private let button = NSButton(title: "", target: nil, action: nil)
     private let remove = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: tr("remove_shortcut"))!,
                                   target: nil, action: nil)
     private var recorder: Any?
 
-    init() {
+    init(_ action: HotKeyAction) {
+        self.action = action
         super.init(frame: .zero)
         button.target = self
         button.action = #selector(toggleRecording)
@@ -126,16 +131,17 @@ final class ShortcutField: NSStackView {
     }
 
     func show(refused: String? = nil) {
-        button.title = refused ?? (recorder != nil ? tr("press_shortcut") : Moniturn.delegate.shortcut?.label ?? tr("record_shortcut"))
+        let shortcut = Moniturn.delegate.shortcut(for: action)
+        button.title = refused ?? (recorder != nil ? tr("press_shortcut") : shortcut?.label ?? tr("record_shortcut"))
         button.contentTintColor = refused == nil ? nil : .systemOrange
         button.toolTip = tr("shortcut_tip")
         remove.toolTip = tr("remove_shortcut")
-        remove.isHidden = Moniturn.delegate.shortcut == nil
+        remove.isHidden = shortcut == nil
     }
 
     @objc private func toggleRecording() {
         guard recorder == nil else { return stop() }
-        setHotKey(nil)
+        setHotKeys(on: false)
         recorder = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             self?.record(event)
             return nil
@@ -147,7 +153,7 @@ final class ShortcutField: NSStackView {
         guard let recorder else { return }
         NSEvent.removeMonitor(recorder)
         self.recorder = nil
-        setHotKey(Moniturn.delegate.shortcut)
+        setHotKeys(on: true)
         show()
     }
 
@@ -156,23 +162,25 @@ final class ShortcutField: NSStackView {
     private func record(_ event: NSEvent) {
         let flags = event.modifierFlags.intersection([.control, .option, .shift, .command])
         let shortcut = Shortcut(keyCode: event.keyCode, modifiers: flags.rawValue, key: event.characters(byApplyingModifiers: []) ?? "")
+        // The other shortcuts are off while recording, so isTaken can't see them.
+        let ours = HotKeyAction.allCases.filter { $0 != action }.compactMap { Moniturn.delegate.shortcut(for: $0) }
         if Int(event.keyCode) == kVK_Delete && flags.isEmpty {
-            Moniturn.delegate.setShortcut(nil)
+            Moniturn.delegate.setShortcut(nil, for: action)
         } else if Int(event.keyCode) != kVK_Escape {
             let refused = shortcut.key.isEmpty || flags.isDisjoint(with: [.command, .control]) ? tr("shortcut_tip")
-                : isTaken(shortcut) ? tr("shortcut.taken") : nil
+                : ours.contains(shortcut) || isTaken(shortcut) ? tr("shortcut.taken") : nil
             if let refused {
                 NSSound.beep()
                 return show(refused: refused)
             }
-            Moniturn.delegate.setShortcut(shortcut)
+            Moniturn.delegate.setShortcut(shortcut, for: action)
         }
         stop()
     }
 
     @objc private func clear() {
         stop()
-        Moniturn.delegate.setShortcut(nil)
+        Moniturn.delegate.setShortcut(nil, for: action)
         show()
     }
 }

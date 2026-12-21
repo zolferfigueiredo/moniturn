@@ -30,10 +30,12 @@ extension AppDelegate {
         action(tr("settings"), #selector(showSettings), key: ",").image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: tr("screens")))
-        let screens = displays.screens(), lit = screens.filter(\.lit).count
-        for screen in screens {
+        let listed = displays.screens(withLocked: true), screens = listed.filter { !$0.locked }, lit = screens.filter(\.lit).count
+        for screen in listed {
             // Turning off the last screen on turns another on instead (Displays.apply), so it needs another screen.
-            action(screen.name, #selector(toggleScreen), on: screen.lit, enabled: screens.count > 1).representedObject = screen.id
+            let entry = action(screen.name, #selector(toggleScreen), on: screen.lit, enabled: !screen.locked && screens.count > 1)
+            entry.representedObject = screen.id
+            if screen.locked { entry.subtitle = tr("virtual_screen") }
         }
         func angles(_ id: CGDirectDisplayID) -> NSMenu {
             let angles = NSMenu()
@@ -110,6 +112,14 @@ extension AppDelegate {
     @objc func rotateScreen(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? CGDirectDisplayID else { return }
         displays.rotate(id, to: sender.tag < 0 ? nextRotation(Int(CGDisplayRotation(id))) : sender.tag)
+    }
+
+    /// The rotation shortcut's: the screen the pointer is on turns to its next angle. A beep where none can.
+    func rotateScreenUnderPointer() {
+        var id = CGDirectDisplayID(), count: UInt32 = 0
+        guard let point = CGEvent(source: nil)?.location, CGGetDisplaysWithPoint(point, 1, &id, &count) == .success,
+              count == 1, displays.canRotate(id) else { return NSSound.beep() }
+        displays.rotate(id, to: nextRotation(Int(CGDisplayRotation(id))))
     }
 
     @objc func toggleMirror() {

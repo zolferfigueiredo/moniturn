@@ -46,9 +46,9 @@ You need macOS 15 or later. Keep Moniturn in Applications: **Launch at login** a
 - **The menu bar menu.** Each screen by its name, with a checkmark while it is on: click it to turn it off or on. Turning off the only screen on turns another one on instead. **Mirror screens** and **Turn all screens on** sit below.
 - **Screens are named, not numbered.** Two screens of one model get "(left)" and "(right)".
 - **Safe to quit.** Quitting Moniturn, or a crash, turns every screen back on. So does unplugging the last screen that was on.
-- **Rotates screens.** **Rotate** in the menu turns a screen to the next angle (0°, 90°, 180°, 270°), or straight to one.
-- **Leaves virtual screens alone.** Screens another app draws, like OpenDisplay or BetterDisplay, are not listed, counted or changed.
-- **Your shortcut.** Record another in **Settings**, or remove it.
+- **Rotates screens.** **Rotate** in the menu turns a screen to the next angle (0°, 90°, 180°, 270°), or straight to one. A shortcut you record in **Settings** turns the screen under the pointer to its next angle.
+- **Leaves virtual screens alone.** Screens another app draws, like OpenDisplay or BetterDisplay, show in the menu greyed out as **Virtual screen**. Moniturn never counts, turns off, mirrors or rotates them.
+- **Your shortcuts.** Record others in **Settings**, or remove them.
 - **12 languages**, picked in **Settings**, the Mac's own by default.
 - **Updates itself** from GitHub releases: daily, weekly or never.
 

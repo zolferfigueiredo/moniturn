@@ -6,6 +6,7 @@ nonisolated struct Screen: Equatable {
     var name: String
     var x: CGFloat  // its left edge: the menu goes left to right
     var lit: Bool
+    var locked = false  // another app's virtual screen: listed, never changed
 }
 
 /// SkyLight lists one ID per display slot of the chip, plugged in or not. An empty slot has no vendor and no
@@ -133,12 +134,12 @@ final class Displays: NSObject {
         set { UserDefaults.standard.set(newValue, forKey: "names") }
     }
 
-    private func online() -> [CGDirectDisplayID] {
+    private func online(virtual: Bool = false) -> [CGDirectDisplayID] {
         var count: UInt32 = 0
         CGGetOnlineDisplayList(0, nil, &count)
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
         CGGetOnlineDisplayList(count, &ids, &count)
-        return ids.prefix(Int(count)).filter { !isVirtual($0) }
+        return ids.prefix(Int(count)).filter { isVirtual($0) == virtual }
     }
 
     /// Only mirroring between screens listed here: a screen mirroring another app's virtual display is that app's.
@@ -148,7 +149,8 @@ final class Displays: NSObject {
     }
 
     /// The screens that are on, and the ones that are off: turned off here, or plugged in and off after a sleep.
-    func screens() -> [Screen] {
+    /// withLocked adds other apps' virtual screens, for the menu to list.
+    func screens(withLocked: Bool = false) -> [Screen] {
         let online = online()
         var names = self.names
         for screen in NSScreen.screens {
@@ -165,9 +167,11 @@ final class Displays: NSObject {
                     && isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0)) && !isVirtual($0)
             })
         }
-        let list = Set(online).union(off).map {
-            Screen(id: $0, name: names[String($0)] ?? "", x: frames[$0]?.minX ?? .greatestFiniteMagnitude,
-                   lit: online.contains($0) && !off.contains($0))
+        let locked: [CGDirectDisplayID] = withLocked ? self.online(virtual: true) : []
+        let shown: [CGDirectDisplayID] = Array(Set(online).union(off)) + locked
+        let list = shown.map { id in
+            Screen(id: id, name: names[String(id)] ?? "", x: frames[id]?.minX ?? .greatestFiniteMagnitude,
+                   lit: locked.contains(id) || online.contains(id) && !off.contains(id), locked: locked.contains(id))
         }.sorted { ($0.x, $0.id) < ($1.x, $1.id) }
         let named = list.enumerated().map { index, screen in
             var screen = screen
@@ -244,7 +248,7 @@ final class Displays: NSObject {
     }
 
     func canRotate(_ id: CGDirectDisplayID) -> Bool {
-        panelDisplay(id)?.display.value(forKey: "canChangeOrientation") as? Bool ?? false
+        !isVirtual(id) && panelDisplay(id)?.display.value(forKey: "canChangeOrientation") as? Bool ?? false
     }
 
     func rotate(_ id: CGDirectDisplayID, to degrees: Int) {
