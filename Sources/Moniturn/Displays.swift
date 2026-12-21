@@ -10,7 +10,7 @@ nonisolated struct Screen: Equatable {
 }
 
 /// SkyLight lists one ID per display slot of the chip, plugged in or not. An empty slot has no vendor and no
-/// model; counting those as screens that are off is what broke Rectangle's Display Mode on a MacBook Pro.
+/// model; counting those as screens that are off breaks turning screens back on, on a MacBook Pro.
 nonisolated func isRealDisplay(vendor: UInt32, model: UInt32) -> Bool { vendor != 0 || model != 0 }
 
 /// Screens of one model are told apart left to right: two by side, more by number.
@@ -50,7 +50,7 @@ nonisolated struct Change: Equatable {
 }
 
 /// The configurations that turn `lit` on and every other display off, mirrored to one of them when `mirror`.
-/// Screens that are off come back first, in a pass of their own, as Rectangle's Display Mode did.
+/// Screens that are off come back first, in a pass of their own.
 nonisolated func passes(displays: [CGDirectDisplayID], off: Set<CGDirectDisplayID>, mirrors: [CGDirectDisplayID: CGDirectDisplayID],
                         main: CGDirectDisplayID, lit wanted: Set<CGDirectDisplayID>, mirror: Bool) -> [[Change]] {
     let lit = wanted.intersection(displays)
@@ -277,7 +277,7 @@ final class Displays: NSObject {
     }
 
     /// Screens turned off here come back once no other screen is on, say the one in use was unplugged. Not while
-    /// asleep: every screen is offline then, and Rectangle's Display Mode lost track of the ones it had turned off.
+    /// asleep: every screen is offline then, and acting on that loses track of the ones turned off here.
     @objc private func screensChanged() {
         guard !off.isEmpty, !asleep else { return }
         let online = online()
