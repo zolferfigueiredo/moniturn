@@ -29,15 +29,47 @@ extension AppDelegate {
 
         action(tr("settings"), #selector(showSettings), key: ",").image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         menu.addItem(.separator())
-        menu.addItem(.sectionHeader(title: tr("screens")))
-        let screens = displays.screens(), lit = screens.filter(\.lit).count
-        for screen in screens {
-            // The last screen on stays on.
-            action(screen.name, #selector(toggleScreen), on: screen.lit, enabled: !screen.lit || lit > 1).representedObject = screen.id
+        let listed = displays.screens(withLocked: true), screens = listed.filter { !$0.locked }, lit = screens.filter(\.lit).count
+        for screen in listed {
+            // Turning off the last screen on turns another on instead (Displays.apply), so it needs another screen.
+            let entry = action(screen.name, #selector(toggleScreen), on: screen.lit, enabled: !screen.locked && screens.count > 1)
+            entry.representedObject = screen.id
+            if screen.locked { entry.subtitle = tr("virtual_screen") }
         }
         action(tr("mirror"), #selector(toggleMirror), on: displays.mirroring, enabled: screens.count > 1)
         action(tr("all_on"), #selector(turnAllOn), enabled: lit < screens.count)
         menu.addItem(.separator())
+
+        let rotateKey = self.shortcut(for: .rotate)
+        func angles(_ id: CGDirectDisplayID) -> NSMenu {
+            let angles = NSMenu()
+            let current = Int(CGDisplayRotation(id))
+            for (title, tag) in [(tr("rotate_next"), -1), ("0°", 0), ("90°", 90), ("180°", 180), ("270°", 270)] {
+                let entry = NSMenuItem(title: title, action: #selector(rotateScreen), keyEquivalent: "")
+                entry.target = self
+                entry.tag = tag  // -1: the next angle
+                entry.state = tag == current ? .on : .off
+                entry.representedObject = id
+                if tag == -1, let rotateKey {
+                    entry.keyEquivalent = rotateKey.keyEquivalent
+                    entry.keyEquivalentModifierMask = rotateKey.flags
+                }
+                angles.addItem(entry)
+                if tag == -1 { angles.addItem(.separator()) }
+            }
+            return angles
+        }
+        let rotatable = screens.filter { $0.lit && displays.canRotate($0.id) }
+        if !rotatable.isEmpty {
+            let rotate = NSMenuItem(title: tr("rotate"), action: nil, keyEquivalent: "")
+            // One screen to rotate: its angles straight away.
+            rotate.submenu = rotatable.count == 1 ? angles(rotatable[0].id) : NSMenu()
+            if rotatable.count > 1 {
+                for screen in rotatable { rotate.submenu?.addItem(withTitle: screen.name, action: nil, keyEquivalent: "").submenu = angles(screen.id) }
+            }
+            menu.addItem(rotate)
+            menu.addItem(.separator())
+        }
 
         // Registering from anywhere else (a build folder in /tmp) would point the login item at a bundle that disappears.
         action(tr("login"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled,
@@ -81,6 +113,19 @@ extension AppDelegate {
     @objc func toggleScreen(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? CGDirectDisplayID else { return }
         displays.apply(lit: lit.symmetricDifference([id]), mirror: displays.mirroring)
+    }
+
+    @objc func rotateScreen(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? CGDirectDisplayID else { return }
+        displays.rotate(id, to: sender.tag < 0 ? nextRotation(Int(CGDisplayRotation(id))) : sender.tag)
+    }
+
+    /// The rotation shortcut's: the screen the pointer is on turns to its next angle. A beep where none can.
+    func rotateScreenUnderPointer() {
+        var id = CGDirectDisplayID(), count: UInt32 = 0
+        guard let point = CGEvent(source: nil)?.location, CGGetDisplaysWithPoint(point, 1, &id, &count) == .success,
+              count == 1, displays.canRotate(id) else { return NSSound.beep() }
+        displays.rotate(id, to: nextRotation(Int(CGDisplayRotation(id))))
     }
 
     @objc func toggleMirror() {

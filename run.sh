@@ -1,9 +1,9 @@
 #!/bin/bash
-# Builds a debug Moniturn.app in /tmp/moniturn-run and opens it, quitting any running copy first.
+# Builds a debug Moniturn.app in .cache/run and opens it, quitting any running copy first.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-WORK=/tmp/moniturn-run
+WORK="$PWD/.cache/run"
 export TMPDIR="$WORK/tmp" SWIFTPM_MODULECACHE_OVERRIDE="$WORK/modules" CLANG_MODULE_CACHE_PATH="$WORK/modules"
 mkdir -p "$TMPDIR"
 SWIFT_OPTS=(--scratch-path "$WORK/build" --cache-path "$WORK/cache" --config-path "$WORK/config"

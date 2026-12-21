@@ -6,6 +6,7 @@ nonisolated struct Screen: Equatable {
     var name: String
     var x: CGFloat  // its left edge: the menu goes left to right
     var lit: Bool
+    var locked = false  // another app's virtual screen: listed, never changed
 }
 
 /// SkyLight lists one ID per display slot of the chip, plugged in or not. An empty slot has no vendor and no
@@ -27,6 +28,19 @@ nonisolated func labels(_ screens: [Screen], in language: Language = .current) -
     }
     return labels
 }
+
+/// The screens to keep on, never none: with none of `wanted` left, a screen that is off comes on instead (turning off
+/// the only screen on swaps to another), else the main one stays on.
+nonisolated func keepingOneOn(_ wanted: Set<CGDirectDisplayID>, displays: Set<CGDirectDisplayID>, off: Set<CGDirectDisplayID>,
+                              main: CGDirectDisplayID) -> Set<CGDirectDisplayID> {
+    let lit = wanted.intersection(displays)
+    guard lit.isEmpty else { return lit }
+    let other = off.intersection(displays).min() ?? (displays.contains(main) ? main : displays.min())
+    return other.map { [$0] } ?? []
+}
+
+/// 0, 90, 180, 270, then 0 again.
+nonisolated func nextRotation(_ degrees: Int) -> Int { (degrees / 90 + 1) % 4 * 90 }
 
 /// One display's part in a configuration. nil leaves that side alone; mirrorOf kCGNullDirectDisplay stops mirroring.
 nonisolated struct Change: Equatable {
@@ -70,6 +84,32 @@ private func skyLight<Function>(_ names: String...) -> Function? {
 private let setEnabled: SetEnabled? = skyLight("SLSConfigureDisplayEnabled", "CGSConfigureDisplayEnabled")
 private let displayList: GetList? = skyLight("SLSGetDisplayList", "CGSGetDisplayList")
 
+private typealias InfoDictionary = @convention(c) (CGDirectDisplayID) -> Unmanaged<CFDictionary>?
+private let infoDictionary: InfoDictionary? = {
+    _ = dlopen("/System/Library/Frameworks/CoreDisplay.framework/CoreDisplay", RTLD_LAZY)
+    return skyLight("CoreDisplay_DisplayCreateInfoDictionary")
+}()
+
+/// A display another app draws (OpenDisplay, BetterDisplay, a streaming or HiDPI dummy) has no connector, so no
+/// IODisplayLocation. It belongs to that app: turning it off here made it come back under a new ID, and a list of
+/// 4 screens for 3. Its vendor and model aren't 0, so isRealDisplay lets it through.
+func isVirtual(_ id: CGDirectDisplayID) -> Bool {
+    guard let info = infoDictionary?(id)?.takeRetainedValue() as? [String: Any] else { return false }
+    return info["IODisplayLocation"] == nil
+}
+
+/// No public call rotates a screen. IOKit's kIOFBSetTransform needs an IOFramebuffer, which Apple silicon doesn't
+/// have; MonitorPanel's MPDisplay is what System Settings itself calls, on both chips (so does displayplacer).
+private func panelDisplay(_ id: CGDirectDisplayID) -> (manager: NSObject, display: NSObject)? {
+    guard Bundle(path: "/System/Library/PrivateFrameworks/MonitorPanel.framework")?.load() == true,
+          let manager = (NSClassFromString("MPDisplayMgr") as? NSObject.Type)?.init() else { return nil }
+    let withID = NSSelectorFromString("displayWithID:")
+    guard manager.responds(to: withID) else { return nil }
+    typealias WithID = @convention(c) (NSObject, Selector, Int32) -> Unmanaged<NSObject>?
+    let display = unsafeBitCast(manager.method(for: withID), to: WithID.self)(manager, withID, Int32(bitPattern: id))
+    return display.map { (manager, $0.takeUnretainedValue()) }
+}
+
 final class Displays: NSObject {
     /// False on a macOS without SkyLight's call: screens can still be mirrored, not turned off.
     static var canTurnOff: Bool { setEnabled != nil }
@@ -94,18 +134,23 @@ final class Displays: NSObject {
         set { UserDefaults.standard.set(newValue, forKey: "names") }
     }
 
-    private func online() -> [CGDirectDisplayID] {
+    private func online(virtual: Bool = false) -> [CGDirectDisplayID] {
         var count: UInt32 = 0
         CGGetOnlineDisplayList(0, nil, &count)
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
         CGGetOnlineDisplayList(count, &ids, &count)
-        return Array(ids.prefix(Int(count)))
+        return ids.prefix(Int(count)).filter { isVirtual($0) == virtual }
     }
 
-    var mirroring: Bool { online().contains { CGDisplayMirrorsDisplay($0) != kCGNullDirectDisplay } }
+    /// Only mirroring between screens listed here: a screen mirroring another app's virtual display is that app's.
+    var mirroring: Bool {
+        let online = online()
+        return online.contains { online.contains(CGDisplayMirrorsDisplay($0)) }
+    }
 
     /// The screens that are on, and the ones that are off: turned off here, or plugged in and off after a sleep.
-    func screens() -> [Screen] {
+    /// withLocked adds other apps' virtual screens, for the menu to list.
+    func screens(withLocked: Bool = false) -> [Screen] {
         let online = online()
         var names = self.names
         for screen in NSScreen.screens {
@@ -119,12 +164,14 @@ final class Displays: NSObject {
             // A closed lid takes the built-in screen offline, and it isn't one to turn on.
             off.formUnion(ids.prefix(Int(count)).filter {
                 !online.contains($0) && CGDisplayIsBuiltin($0) == 0
-                    && isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0))
+                    && isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0)) && !isVirtual($0)
             })
         }
-        let list = Set(online).union(off).map {
-            Screen(id: $0, name: names[String($0)] ?? "", x: frames[$0]?.minX ?? .greatestFiniteMagnitude,
-                   lit: online.contains($0) && !off.contains($0))
+        let locked: [CGDirectDisplayID] = withLocked ? self.online(virtual: true) : []
+        let shown: [CGDirectDisplayID] = Array(Set(online).union(off)) + locked
+        let list = shown.map { id in
+            Screen(id: id, name: names[String(id)] ?? "", x: frames[id]?.minX ?? .greatestFiniteMagnitude,
+                   lit: locked.contains(id) || online.contains(id) && !off.contains(id), locked: locked.contains(id))
         }.sorted { ($0.x, $0.id) < ($1.x, $1.id) }
         let named = list.enumerated().map { index, screen in
             var screen = screen
@@ -140,10 +187,15 @@ final class Displays: NSObject {
     }
 
     /// Turns the screens in `lit` on and the rest off, mirrored when `mirror`, and says why when macOS refuses.
-    func apply(lit: Set<CGDirectDisplayID>, mirror: Bool) {
+    /// Every change goes through here, so none of them leaves every screen off.
+    func apply(lit wanted: Set<CGDirectDisplayID>, mirror: Bool) {
         let online = online(), all = Set(online).union(off)
+        let lit = keepingOneOn(wanted, displays: all, off: off, main: CGMainDisplayID())
         guard lit != all.subtracting(off) || mirror != mirroring else { return }
-        let mirrors = Dictionary(uniqueKeysWithValues: online.map { ($0, CGDisplayMirrorsDisplay($0)) })
+        // A mirror of another app's virtual display reads as none, so it is left as it is.
+        let mirrors = Dictionary(uniqueKeysWithValues: online.map { id in
+            (id, online.contains(CGDisplayMirrorsDisplay(id)) ? CGDisplayMirrorsDisplay(id) : kCGNullDirectDisplay)
+        })
         let steps = passes(displays: Array(all), off: off, mirrors: mirrors, main: CGMainDisplayID(), lit: lit, mirror: mirror)
         let bringsBack = !off.isEmpty
         for (index, pass) in steps.enumerated() {
@@ -193,6 +245,25 @@ final class Displays: NSObject {
         case nil: error.localizedDescription
         }
         delegate.alert(tr("change_failed"), info, tr("ok"))
+    }
+
+    func canRotate(_ id: CGDirectDisplayID) -> Bool {
+        !isVirtual(id) && panelDisplay(id)?.display.value(forKey: "canChangeOrientation") as? Bool ?? false
+    }
+
+    func rotate(_ id: CGDirectDisplayID, to degrees: Int) {
+        guard let panel = panelDisplay(id) else { return }  // the menu offers only screens canRotate passed
+        let wasMirroring = mirroring
+        let set = NSSelectorFromString("setOrientation:")
+        typealias SetOrientation = @convention(c) (NSObject, Selector, Int32) -> Void
+        unsafeBitCast(panel.display.method(for: set), to: SetOrientation.self)(panel.display, set, Int32(degrees))
+        log.notice("rotate \(id, privacy: .public) to \(degrees, privacy: .public)")
+        // macOS sometimes turns mirroring on after a rotation (displayplacer undoes it too). The rotation finishes
+        // on its own time, so this looks once it has.
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            if !wasMirroring, mirroring { apply(lit: Set(screens().filter(\.lit).map(\.id)), mirror: false) }
+        }
     }
 
     @objc private func sleep() { asleep = true }

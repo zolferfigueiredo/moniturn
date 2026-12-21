@@ -14,27 +14,42 @@ nonisolated struct Shortcut: Codable, Equatable {
 
     var label: String {
         let symbols = [(NSEvent.ModifierFlags.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
-        let scalar = key.unicodeScalars.first?.value ?? 0
-        // AppKit types the keys with no character as private use scalars from 0xF700.
-        let name = switch scalar {
-        case 0xF704...0xF726: "F\(scalar - 0xF703)"
-        case 0xF700: "↑"
-        case 0xF701: "↓"
-        case 0xF702: "←"
-        case 0xF703: "→"
-        case 0x20: tr("space")
-        case 0x0D: "↩"
-        case 0x09: "⇥"
-        case 0x7F: "⌫"
-        default: key.uppercased()
-        }
+        let name = Int(keyCode) == kVK_Space ? tr("space") : Self.special[Int(keyCode)]?.name ?? key.uppercased()
         return symbols.filter { flags.contains($0.0) }.map(\.1).joined() + name
     }
+
+    /// What a menu item takes to show it.
+    var keyEquivalent: String { Self.special[Int(keyCode)]?.equivalent ?? key.lowercased() }
+
+    // These keys type an invisible character, like 0x1D for →, so they're named by key code. A menu item shows each
+    // by AppKit's function key character.
+    private static let special: [Int: (name: String, equivalent: String)] = {
+        var keys: [Int: (name: String, equivalent: String)] = [
+            kVK_UpArrow: ("↑", "\u{F700}"), kVK_DownArrow: ("↓", "\u{F701}"), kVK_LeftArrow: ("←", "\u{F702}"),
+            kVK_RightArrow: ("→", "\u{F703}"), kVK_Home: ("↖", "\u{F729}"), kVK_End: ("↘", "\u{F72B}"),
+            kVK_PageUp: ("⇞", "\u{F72C}"), kVK_PageDown: ("⇟", "\u{F72D}"), kVK_ForwardDelete: ("⌦", "\u{F728}"),
+            kVK_Return: ("↩", "\r"), kVK_Tab: ("⇥", "\t"), kVK_Delete: ("⌫", "\u{8}"), kVK_Escape: ("⎋", "\u{1B}"),
+        ]
+        let fKeys = [kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
+                     kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20]
+        for (index, code) in fKeys.enumerated() {
+            keys[code] = ("F\(index + 1)", String(UnicodeScalar(0xF704 + UInt32(index))!))
+        }
+        return keys
+    }()
+}
+
+/// What a global shortcut does. The raw value is its Carbon hot key ID; 2 is the probe's.
+nonisolated enum HotKeyAction: UInt32, CaseIterable {
+    case picker = 1, rotate = 3
+
+    var defaultsKey: String { self == .picker ? "shortcut" : "rotateShortcut" }
+    var standard: Shortcut? { self == .picker ? .standard : nil }
 }
 
 // Carbon hot keys are the global shortcuts that need no Accessibility or Input Monitoring permission.
-private var hotKey: EventHotKeyRef?
-private let pickerHotKey: UInt32 = 1, probeHotKey: UInt32 = 2
+private var hotKeys: [HotKeyAction: EventHotKeyRef] = [:]
+private let probeHotKey: UInt32 = 2
 
 func registerHotKey(_ shortcut: Shortcut, id: UInt32) -> EventHotKeyRef? {
     let modifiers = [(NSEvent.ModifierFlags.command, cmdKey), (.shift, shiftKey), (.option, optionKey), (.control, controlKey)]
@@ -52,16 +67,30 @@ func isTaken(_ shortcut: Shortcut) -> Bool {
     return false
 }
 
-/// nil while a shortcut is being recorded, so pressing it records it instead of opening the picker.
-func setHotKey(_ shortcut: Shortcut?) {
-    if let hotKey { UnregisterEventHotKey(hotKey) }
-    hotKey = shortcut.flatMap { registerHotKey($0, id: pickerHotKey) }
+func setHotKey(_ shortcut: Shortcut?, for action: HotKeyAction) {
+    if let hotKey = hotKeys.removeValue(forKey: action) { UnregisterEventHotKey(hotKey) }
+    hotKeys[action] = shortcut.flatMap { registerHotKey($0, id: action.rawValue) }
+}
+
+/// All off while a shortcut is being recorded, so pressing any of them records it instead of acting.
+func setHotKeys(on: Bool) {
+    for action in HotKeyAction.allCases { setHotKey(on ? delegate.shortcut(for: action) : nil, for: action) }
 }
 
 func installHotKeyHandler() {
     var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-    InstallEventHandler(GetEventDispatcherTarget(), { _, _, _ in
-        MainActor.assumeIsolated { screenPicker.show() }  // Carbon calls it on the main thread
+    InstallEventHandler(GetEventDispatcherTarget(), { _, event, _ in
+        var id = EventHotKeyID()
+        GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                          MemoryLayout<EventHotKeyID>.size, nil, &id)
+        let action = HotKeyAction(rawValue: id.id)
+        MainActor.assumeIsolated {  // Carbon calls it on the main thread
+            switch action {
+            case .picker: screenPicker.show()
+            case .rotate: delegate.rotateScreenUnderPointer()
+            case nil: break
+            }
+        }
         return noErr
     }, 1, &pressed, nil, nil)
 }
