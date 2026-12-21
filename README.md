@@ -81,7 +81,7 @@ swift test      # the tests
 
 ## Release
 
-A pull request that raises the version in `Info.plist` and merges to `main` is a release. GitHub builds the app, and the self-hosted runner on the maintainer's Mac (run by Deploydz) signs it with Developer ID, notarizes it and publishes the DMG and `latest.json` as a GitHub release (`release.sh`). The release's text is the English notes, and `latest.json` carries the notes of the newest 20 versions (betas only in a beta), which the app shows before it updates.
+A pull request that raises the version in `Info.plist` and merges to `main` is a release. GitHub builds the app, and the self-hosted runner on the maintainer's Mac (run by Deploydz) signs it with Developer ID, notarizes it and publishes the DMG and `latest.json` as a GitHub release (`release.sh`). The release's text is the English notes, and `latest.json` carries the notes of every version (betas only in a beta), which the app shows before it updates.
 
 Each version's notes are `release-notes/<version>.json`: its `version`, its `date` and, for each of the 12 languages, the same lines saying what changed. Write it in the pull request that raises the version, or CI fails.
 
