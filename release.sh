@@ -5,7 +5,7 @@
 #   ./release.sh build  the tests and the unsigned dist/dmg/Moniturn.app, on GitHub's Mac
 #   ./release.sh sign   Developer ID, the DMG, notarization and the release, on the self-hosted runner on z's Mac
 # With neither it does both, by hand. Both stop early when this version is already released.
-# One-time setup: xcrun notarytool store-credentials bihan --key <AuthKey.p8> --key-id <id> --issuer <issuer-id>
+# One-time setup: xcrun notarytool store-credentials beehan --key <AuthKey.p8> --key-id <id> --issuer <issuer-id>
 set -euo pipefail
 cd "$(dirname "$0")"
 MODE=all
@@ -33,7 +33,7 @@ case $MODE in
   *) ./build.sh ;;
 esac
 codesign --timestamp --sign "$SIGN_ID" "$DMG"
-xcrun notarytool submit "$DMG" --keychain-profile bihan --wait
+xcrun notarytool submit "$DMG" --keychain-profile beehan --wait
 xcrun stapler staple "$DMG"
 spctl --assess --type open --context context:primary-signature -vv "$DMG"
 echo "Release ready: $(pwd)/$DMG"
