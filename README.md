@@ -72,7 +72,7 @@ You need macOS 15 or later. Keep Moniturn in Applications: **Launch at login** a
 You need Xcode 26 (Swift 6.2) on macOS 15 or later.
 
 ```sh
-./run.sh        # builds a debug Moniturn.app in /tmp/moniturn-run and opens it
+./run.sh        # builds a debug Moniturn.app in .cache/run and opens it
 swift test      # the tests
 ./build.sh      # tests, a universal release app and dist/Moniturn-<version>.dmg, signed ad hoc
 ```
