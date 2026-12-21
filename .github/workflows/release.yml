@@ -1,7 +1,7 @@
 name: Release
 # Every push to main whose version isn't released yet becomes a release, and every push to a beta branch
-# (<feature>-beta) a pre-release. GitHub's Mac builds the unsigned app, and the self-hosted runner on z's Mac signs,
-# notarizes and publishes it, since the Developer ID key stays in its keychain.
+# (<feature>-beta) a pre-release. The self-hosted runner on z's Mac builds the unsigned app, then signs, notarizes and
+# publishes it, since the Developer ID key stays in its keychain.
 on:
   push:
     branches: [main, '*-beta']
@@ -15,7 +15,9 @@ concurrency:
 jobs:
   build:
     name: Build the unsigned app
-    runs-on: macos-26
+    # On z's Mac, as a job can wait an hour or more for one of GitHub's macOS machines. A fork's pull request builds on
+    # GitHub's, so no stranger's code runs on z's Mac.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted", "macOS", "release"]') || 'macos-26' }}
     timeout-minutes: 30
     outputs:
       built: ${{ steps.app.outputs.built }}

@@ -12,8 +12,10 @@ concurrency:  # a newer push to the same branch replaces the run
 jobs:
   test:
     name: Build and test
-    # Package.swift needs Swift 6.2, which ships with Xcode 26.
-    runs-on: macos-26
+    # Package.swift needs Swift 6.2, which ships with Xcode 26. It runs on z's Mac (Deploydz starts the runner), as a
+    # job can wait an hour or more for one of GitHub's macOS machines. A pull request from a fork runs on GitHub's, so no
+    # stranger's code ever runs on z's Mac.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted", "macOS", "release"]') || 'macos-26' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5

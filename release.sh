@@ -2,7 +2,7 @@
 # Bump both versions in Info.plist and write release-notes/<version>.json first. Builds dist/Moniturn-<version>.dmg, signs and notarizes it with Developer ID,
 # then publishes it as a GitHub release of the current commit, which must be pushed.
 # .github/workflows/release.yml runs it in two halves on every push to main, and to a beta branch (<feature>-beta):
-#   ./release.sh build  the tests and the unsigned dist/dmg/Moniturn.app, on GitHub's Mac
+#   ./release.sh build  the tests and the unsigned dist/dmg/Moniturn.app, on the self-hosted runner on z's Mac too
 #   ./release.sh sign   Developer ID, the DMG, notarization and the release, on the self-hosted runner on z's Mac
 # With neither it does both, by hand. Both stop early when this version is already released.
 # One-time setup: xcrun notarytool store-credentials beehan --key <AuthKey.p8> --key-id <id> --issuer <issuer-id>
