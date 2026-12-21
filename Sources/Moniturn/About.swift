@@ -30,7 +30,7 @@ struct AboutView: View {
             Button(tr("check")) { delegate.checkNow() }
                 .padding(.vertical, 12)
             Divider()
-            Link(tr("website"), destination: URL(string: "https://github.com/zolferfigueiredo/moniturn")!)
+            Link(tr("website"), destination: URL(string: "https://moniturn.zolfer.com/")!)
                 .padding(.top, 12)
             Text(tr("liked"))
                 .padding(.top, 6)

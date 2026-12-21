@@ -8,7 +8,7 @@
 
 <p align="center">
   Turn your Mac's screens off and on, or mirror them, from the menu bar.<br>
-  No cable to pull: press ⌥⌘P and pick, like Win+P on Windows.
+  No cable to pull: press ⌥⌘P and pick.
 </p>
 
 <p align="center">
@@ -22,6 +22,8 @@
 
 <p align="center">
   <a href="https://github.com/zolferfigueiredo/moniturn/releases/latest"><b>Download for macOS</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://moniturn.zolfer.com/">Website</a>
 </p>
 
 ## Install
@@ -102,10 +104,6 @@ Turning screens off relies on a private macOS call. A macOS update may stop it w
 ## License
 
 [MIT](LICENSE)
-
-## Credits
-
-Inspired by Windows' Win+P display picker. Moniturn started as a Display Mode for [Rectangle](https://github.com/rxhanson/Rectangle), and became its own app. It is independent of both.
 
 ---
 

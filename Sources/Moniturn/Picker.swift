@@ -30,7 +30,7 @@ nonisolated func pickerTitle(_ option: PickerOption, in language: Language = .cu
 
 let screenPicker = ScreenPicker()
 
-/// The shortcut's list of screen setups, like Windows' Win+P, with each screen's number shown on it.
+/// The shortcut's list of screen setups, with each screen's number shown on it.
 /// Pressing the shortcut again moves down the list, and letting go of its keys then applies the setup, like Cmd+Tab.
 final class ScreenPicker {
     private var panel: PickerPanel?
@@ -156,8 +156,7 @@ private final class PickerPanel: NSPanel {
         scrollView.tile()
         let list = FlippedView(frame: NSRect(x: 0, y: 0, width: scrollView.contentSize.width, height: listHeight))
         for (index, item) in items.enumerated() {
-            // Hovering selects without scrolling: Rectangle's list scrolled to the row under the pointer, and so
-            // fought every scroll.
+            // Hovering selects without scrolling: scrolling to the row under the pointer fights every scroll.
             let row = PickerRow(title: item.title, subtitle: item.subtitle,
                                 onHover: { [weak self] in self?.select(index, scroll: false) },
                                 onClick: { [weak self] in self?.onChoose(index) })

@@ -1,0 +1,16 @@
+{
+  "version": "0.2.2",
+  "date": "2026-12-22",
+  "de": ["Der Link „Website“ in „Über Moniturn“ öffnet jetzt moniturn.zolfer.com."],
+  "en": ["The Website link in About Moniturn now opens moniturn.zolfer.com."],
+  "es": ["El enlace «Sitio web» de «Acerca de Moniturn» ahora abre moniturn.zolfer.com."],
+  "fr": ["Le lien « Site web » de « À propos de Moniturn » ouvre désormais moniturn.zolfer.com."],
+  "it": ["Il link «Sito web» in «Informazioni su Moniturn» ora apre moniturn.zolfer.com."],
+  "ja": ["「Moniturn について」の「Web サイト」リンクが moniturn.zolfer.com を開くようになりました。"],
+  "ko": ["'Moniturn에 관하여'의 '웹사이트' 링크가 이제 moniturn.zolfer.com을 엽니다."],
+  "pl": ["Link „Strona” w oknie „O Moniturn” otwiera teraz moniturn.zolfer.com."],
+  "pt": ["O link \"Site\" em \"Sobre o Moniturn\" agora abre moniturn.zolfer.com."],
+  "ru": ["Ссылка «Сайт» в окне «О программе Moniturn» теперь открывает moniturn.zolfer.com."],
+  "uk": ["Посилання «Сайт» у вікні «Про Moniturn» тепер відкриває moniturn.zolfer.com."],
+  "zh": ["“关于 Moniturn”中的“网站”链接现在会打开 moniturn.zolfer.com。"]
+}
