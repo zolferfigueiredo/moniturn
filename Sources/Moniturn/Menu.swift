@@ -1,0 +1,131 @@
+import AppKit
+import ServiceManagement
+
+extension AppDelegate {
+    // Opening the app again (its Dock shortcut, Spotlight, Finder) shows the menu at the pointer. That also reaches
+    // it when the notch hides the menu bar icon.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMenu()
+        return false
+    }
+
+    /// The shortcut's menu, at the pointer.
+    func showMenu() {
+        item.menu?.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+
+    // Rebuilt on every open, so the screens and the login item state are always current.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        @discardableResult
+        func action(_ title: String, _ selector: Selector, key: String = "", on: Bool = false, enabled: Bool = true) -> NSMenuItem {
+            let entry = NSMenuItem(title: title, action: selector, keyEquivalent: key)
+            entry.target = self
+            entry.state = on ? .on : .off
+            entry.isEnabled = enabled
+            menu.addItem(entry)
+            return entry
+        }
+
+        action(tr("settings"), #selector(showSettings), key: ",").image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: tr("screens")))
+        let screens = displays.screens(), lit = screens.filter(\.lit).count
+        for screen in screens {
+            // The last screen on stays on.
+            action(screen.name, #selector(toggleScreen), on: screen.lit, enabled: !screen.lit || lit > 1).representedObject = screen.id
+        }
+        action(tr("mirror"), #selector(toggleMirror), on: displays.mirroring, enabled: screens.count > 1)
+        action(tr("all_on"), #selector(turnAllOn), enabled: lit < screens.count)
+        menu.addItem(.separator())
+
+        // Registering from anywhere else (a build folder in /tmp) would point the login item at a bundle that disappears.
+        action(tr("login"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled,
+               enabled: Bundle.main.bundlePath.hasPrefix("/Applications/"))
+        action(tr("dock"), #selector(toggleDock), on: inDock())
+        menu.addItem(.separator())
+        action(tr("about"), #selector(showAbout)).image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: nil)
+        menu.addItem(.separator())
+        // While an update installs, and until Reopen, its step stands in, in plain text that greys out:
+        // the bold "Update available!" still looked clickable.
+        let check = action(UpdateProgress.underway ?? tr("check"), #selector(checkNow), enabled: !checking && UpdateProgress.underway == nil)
+        if let version = availableUpdate, UpdateProgress.underway == nil {
+            check.attributedTitle = updateAvailableTitle(version)
+            check.image = updateAvailableIcon()
+        } else {
+            check.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: nil)
+        }
+        let choices = NSMenu()
+        choices.autoenablesItems = false
+        for (seconds, name) in [(86400, tr("daily")), (604800, tr("weekly")), (0, tr("never"))] {
+            let entry = NSMenuItem(title: name, action: #selector(chooseUpdateCheck), keyEquivalent: "")
+            entry.target = self
+            entry.tag = seconds
+            entry.state = defaults.integer(forKey: "updateEvery") == seconds ? .on : .off
+            choices.addItem(entry)
+        }
+        let auto = NSMenuItem(title: tr("auto"), action: nil, keyEquivalent: "")
+        auto.submenu = choices
+        auto.image = NSImage(size: NSSize(width: 16, height: 16))  // a blank image lines the title up with the icon rows
+        menu.addItem(auto)
+        menu.addItem(.separator())
+        let quit = NSMenuItem(title: tr("quit"), action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        quit.image = NSImage(systemSymbolName: "xmark.square", accessibilityDescription: nil)
+        quit.target = NSApp
+        menu.addItem(quit)
+        showImages(menu)
+    }
+
+    private var lit: Set<CGDirectDisplayID> { Set(displays.screens().filter(\.lit).map(\.id)) }
+
+    @objc func toggleScreen(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? CGDirectDisplayID else { return }
+        displays.apply(lit: lit.symmetricDifference([id]), mirror: displays.mirroring)
+    }
+
+    @objc func toggleMirror() {
+        let mirroring = displays.mirroring
+        displays.apply(lit: mirroring ? lit : Set(displays.screens().map(\.id)), mirror: !mirroring)
+    }
+
+    @objc func turnAllOn() {
+        displays.apply(lit: Set(displays.screens().map(\.id)), mirror: displays.mirroring)
+    }
+
+    @objc func chooseUpdateCheck(_ sender: NSMenuItem) {
+        defaults.set(sender.tag, forKey: "updateEvery")
+        log.notice("updateEvery = \(sender.tag, privacy: .public)")
+    }
+
+    func chooseLanguage(_ language: Language) {
+        defaults.set(language.rawValue, forKey: "language")
+        log.notice("language = \(language.rawValue, privacy: .public)")
+        renameTabs()
+    }
+
+    // The restart blinks the screen and the menu bar, so it's asked first. Cancel changes nothing.
+    @objc func toggleDock() {
+        guard alert(tr("dock_restart_title"), tr("dock_restart_text"), tr("dock_restart"), tr("cancel")) else { return }
+        toggleDockTile()
+    }
+
+    @objc func toggleLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled { try service.unregister() } else { try service.register() }
+        } catch {
+            log.error("launch at login: \(error.localizedDescription, privacy: .public)")
+        }
+        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
+}
+
+// macOS 27 hides menu item images unless an item asks to show its own (preferredImageVisibility = .visible, 1).
+// Set by key, as the macOS 26 SDK has no such property.
+func showImages(_ menu: NSMenu) {
+    guard #available(macOS 27, *) else { return }
+    for item in menu.items {
+        if item.image != nil { item.setValue(1, forKey: "preferredImageVisibility") }
+        if let submenu = item.submenu { showImages(submenu) }
+    }
+}

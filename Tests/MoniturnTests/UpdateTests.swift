@@ -1,0 +1,58 @@
+import AppKit
+import Foundation
+import Testing
+@testable import Moniturn
+
+@Test func nextPatchVersion() {
+    #expect(nextPatch("0.3.6") == "0.3.7")
+    #expect(nextPatch("0.9") == "0.10")
+    #expect(nextPatch("?") == "1")  // appVersion when the bundle has none
+}
+
+@Test(arguments: [
+    ("0.1.3", "0.1.2", true),
+    ("0.1.10", "0.1.9", true),  // numeric, not alphabetical
+    ("1.0.0", "0.9.9", true),
+    ("0.1.2", "0.1.2", false),
+    ("0.1.1", "0.1.2", false),
+    ("0.12.0", "0.12.0-widgets-beta.1", true),  // the release after its betas
+    ("0.12.0-widgets-beta.1", "0.12.0", false),
+    ("0.12.0-widgets-beta.2", "0.12.0-widgets-beta.1", true),
+    ("0.12.0-widgets-beta.10", "0.12.0-widgets-beta.2", true),
+    ("0.11.2", "0.12.0-widgets-beta.1", false),  // a fix on main isn't offered to the beta
+])
+func newerVersion(remote: String, local: String, expected: Bool) {
+    #expect(isNewer(remote, than: local) == expected)
+}
+
+@Test func betaFindsTheNewestRelease() {
+    let list = #"[{"tag_name": "v0.11.5"}, {"tag_name": "v0.12.0-widgets-beta.10"}, {"tag_name": "v0.12.0-widgets-beta.9"}]"#
+    #expect(newestVersion(inReleases: Data(list.utf8)) == "0.12.0-widgets-beta.10")
+    #expect(newestVersion(inReleases: Data(#"[{"tag_name": "v0.12.0-widgets-beta.3"}, {"tag_name": "v0.12.0"}]"#.utf8)) == "0.12.0")
+    #expect(newestVersion(inReleases: Data(#"{"message": "API rate limit exceeded"}"#.utf8)) == nil)
+    #expect(isBeta("0.12.0-widgets-beta.1") && !isBeta("0.12.0"))
+}
+
+@Test func updateCheckSchedule() {
+    let now = Date.now, hour: TimeInterval = 3600, day = 24 * hour
+    #expect(updateCheckIsDue(last: nil, every: day, now: now))
+    #expect(!updateCheckIsDue(last: nil, every: 0, now: now))
+    #expect(!updateCheckIsDue(last: now - 23 * hour, every: day, now: now))
+    #expect(updateCheckIsDue(last: now - 25 * hour, every: day, now: now))
+    #expect(!updateCheckIsDue(last: now - 6 * day, every: 7 * day, now: now))
+    #expect(updateCheckIsDue(last: now - 7 * day, every: 7 * day, now: now))
+}
+
+@MainActor @Test func menuImagesShowOnMacOS27() {
+    guard #available(macOS 27, *) else { return }
+    let icon = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    icon.image = NSImage(size: NSSize(width: 16, height: 16))
+    let parent = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    parent.submenu = NSMenu()
+    parent.submenu?.addItem(icon)
+    let menu = NSMenu()
+    menu.addItem(parent)
+    showImages(menu)
+    #expect(icon.value(forKey: "preferredImageVisibility") as? Int == 1)
+    #expect(parent.value(forKey: "preferredImageVisibility") as? Int == 0)  // no image, left to AppKit
+}

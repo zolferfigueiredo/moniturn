@@ -1,0 +1,52 @@
+import CoreGraphics
+import Testing
+@testable import Moniturn
+
+// What SkyLight reports on an M4 MacBook Air with nothing plugged in: the built-in screen, then two empty slots.
+@Test func emptySlotsAreNotScreens() {
+    #expect(isRealDisplay(vendor: 1552, model: 41058))
+    #expect(!isRealDisplay(vendor: 0, model: 0))
+}
+
+@Test func screensOfOneModelAreToldApart() {
+    let built = Screen(id: 1, name: "Built-in Retina Display", x: 0, lit: true)
+    let dells = [Screen(id: 3, name: "DELL U2723QE", x: 3840, lit: true), Screen(id: 2, name: "DELL U2723QE", x: 1710, lit: false)]
+    #expect(labels([built] + dells, in: .en) == [1: "Built-in Retina Display", 2: "DELL U2723QE (left)", 3: "DELL U2723QE (right)"])
+    let three = dells + [Screen(id: 4, name: "DELL U2723QE", x: 0, lit: true)]
+    #expect(labels(three, in: .en) == [4: "DELL U2723QE (1)", 2: "DELL U2723QE (2)", 3: "DELL U2723QE (3)"])
+}
+
+@Test func turningScreensOff() {
+    #expect(passes(displays: [1, 2, 3], off: [], mirrors: [:], main: 1, lit: [1], mirror: false)
+        == [[Change(id: 2, enable: false), Change(id: 3, enable: false)]])
+}
+
+// Off screens come back in a pass of their own, before another goes off.
+@Test func turningScreensBackOn() {
+    #expect(passes(displays: [1, 2, 3], off: [3], mirrors: [:], main: 1, lit: [1, 2, 3], mirror: false) == [[Change(id: 3, enable: true)]])
+    #expect(passes(displays: [1, 2, 3], off: [3], mirrors: [:], main: 1, lit: [1, 3], mirror: false)
+        == [[Change(id: 3, enable: true)], [Change(id: 2, enable: false)]])
+}
+
+@Test func mirroring() {
+    #expect(passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [1, 2], mirror: true) == [[Change(id: 2, mirrorOf: 1)]])
+    #expect(passes(displays: [1, 2], off: [], mirrors: [2: 1], main: 1, lit: [1, 2], mirror: false)
+        == [[Change(id: 2, mirrorOf: kCGNullDirectDisplay)]])
+    // With the main screen going off, the others mirror the first one left.
+    #expect(passes(displays: [1, 2, 3], off: [], mirrors: [:], main: 1, lit: [2, 3], mirror: true)
+        == [[Change(id: 1, enable: false), Change(id: 3, mirrorOf: 2)]])
+}
+
+// A screen unplugged since the menu opened isn't configured.
+@Test func screensThatAreGoneAreLeftOut() {
+    #expect(passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [1, 2, 9], mirror: false).isEmpty)
+}
+
+@Test func pickerRowsLikeRectangle() {
+    let rows = pickerOptions(count: 3, canTurnOff: true)
+    #expect(rows.map { pickerTitle($0, in: .en) } == ["Screen 1 Only", "Screen 2 Only", "Screen 3 Only", "Screens 1 + 2", "Screens 1 + 3",
+                                                "Screens 2 + 3", "Screens 1 + 2 + 3", "Mirror All Screens"])
+    // Without SkyLight's call nothing can go off: all of them, or mirrored.
+    #expect(pickerOptions(count: 2, canTurnOff: false) == [PickerOption(screens: [0, 1], mirror: false), PickerOption(screens: [0, 1], mirror: true)])
+    #expect(pickerOptions(count: 1, canTurnOff: true) == [PickerOption(screens: [0], mirror: false)])
+}
