@@ -50,7 +50,7 @@ You need macOS 15 or later. Keep Moniturn in Applications: **Launch at login** a
 - **Leaves virtual screens alone.** Screens another app draws, like OpenDisplay or BetterDisplay, show in the menu greyed out as **Virtual screen**. Moniturn never counts, turns off, mirrors or rotates them.
 - **Your shortcuts.** Record others in **Settings**, or remove them.
 - **12 languages**, picked in **Settings**, the Mac's own by default.
-- **Updates itself** from GitHub releases: daily, weekly or never.
+- **Updates itself** from GitHub releases: daily, weekly or never. Before you choose, the question lists what's new in each version since yours, in your language.
 
 ## Default shortcuts
 
@@ -83,7 +83,9 @@ swift test      # the tests
 
 ## Release
 
-A pull request that raises the version in `Info.plist` and merges to `main` is a release. GitHub builds the app, and the self-hosted runner on the maintainer's Mac (run by Deploydz) signs it with Developer ID, notarizes it and publishes the DMG and `latest.json` as a GitHub release (`release.sh`).
+A pull request that raises the version in `Info.plist` and merges to `main` is a release. GitHub builds the app, and the self-hosted runner on the maintainer's Mac (run by Deploydz) signs it with Developer ID, notarizes it and publishes the DMG and `latest.json` as a GitHub release (`release.sh`). The release's text is the English notes, and `latest.json` carries the notes of every version (betas only in a beta), which the app shows before it updates.
+
+Each version's notes are `release-notes/<version>.json`: its `version`, its `date` and, for each of the 12 languages, the same lines saying what changed. Write it in the pull request that raises the version, or CI fails.
 
 ## Uninstall
 
