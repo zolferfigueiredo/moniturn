@@ -29,7 +29,6 @@ extension AppDelegate {
 
         action(tr("settings"), #selector(showSettings), key: ",").image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         menu.addItem(.separator())
-        menu.addItem(.sectionHeader(title: tr("screens")))
         let listed = displays.screens(withLocked: true), screens = listed.filter { !$0.locked }, lit = screens.filter(\.lit).count
         for screen in listed {
             // Turning off the last screen on turns another on instead (Displays.apply), so it needs another screen.
@@ -37,6 +36,11 @@ extension AppDelegate {
             entry.representedObject = screen.id
             if screen.locked { entry.subtitle = tr("virtual_screen") }
         }
+        action(tr("mirror"), #selector(toggleMirror), on: displays.mirroring, enabled: screens.count > 1)
+        action(tr("all_on"), #selector(turnAllOn), enabled: lit < screens.count)
+        menu.addItem(.separator())
+
+        let rotateKey = self.shortcut(for: .rotate)
         func angles(_ id: CGDirectDisplayID) -> NSMenu {
             let angles = NSMenu()
             let current = Int(CGDisplayRotation(id))
@@ -46,6 +50,10 @@ extension AppDelegate {
                 entry.tag = tag  // -1: the next angle
                 entry.state = tag == current ? .on : .off
                 entry.representedObject = id
+                if tag == -1, let rotateKey {
+                    entry.keyEquivalent = rotateKey.keyEquivalent
+                    entry.keyEquivalentModifierMask = rotateKey.flags
+                }
                 angles.addItem(entry)
                 if tag == -1 { angles.addItem(.separator()) }
             }
@@ -61,9 +69,6 @@ extension AppDelegate {
             }
             menu.addItem(rotate)
         }
-        action(tr("mirror"), #selector(toggleMirror), on: displays.mirroring, enabled: screens.count > 1)
-        action(tr("all_on"), #selector(turnAllOn), enabled: lit < screens.count)
-        menu.addItem(.separator())
 
         // Registering from anywhere else (a build folder in /tmp) would point the login item at a bundle that disappears.
         action(tr("login"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled,

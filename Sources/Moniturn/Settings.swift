@@ -83,7 +83,12 @@ struct GeneralSettings: View {
                         ForEach(Language.allCases, id: \.self) { Text("\($0.flag) \($0.name)").tag($0) }
                     }
                     LabeledContent(tr("picker")) { ShortcutView(action: .picker) }
-                    LabeledContent(tr("rotate_shortcut")) { ShortcutView(action: .rotate) }
+                    LabeledContent {
+                        ShortcutView(action: .rotate)
+                    } label: {
+                        Text(tr("rotate_next"))
+                        Text(tr("rotate_shortcut_info"))  // a grouped Form shows the second Text smaller, in grey
+                    }
                 }
             }
             .formStyle(.grouped)
