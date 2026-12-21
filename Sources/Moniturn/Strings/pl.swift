@@ -54,6 +54,8 @@ extension Strings {
         "remove_shortcut": "Usuń skrót",
         "reopen": "Otwórz ponownie",
         "reopen_failed": "Nie udało się otworzyć ponownie: {error} Zakończ aplikację i otwórz ją samodzielnie.",
+        "rotate": "Obróć",
+        "rotate_next": "Obróć do następnego kąta",
         "screen": "Ekran {n}",
         "screens": "Ekrany",
         "settings": "Ustawienia…",

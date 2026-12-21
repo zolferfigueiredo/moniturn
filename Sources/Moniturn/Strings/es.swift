@@ -54,6 +54,8 @@ extension Strings {
         "remove_shortcut": "Eliminar atajo",
         "reopen": "Volver a abrir",
         "reopen_failed": "No se pudo volver a abrir: {error} Sal de la app y ábrela tú.",
+        "rotate": "Girar",
+        "rotate_next": "Girar al siguiente ángulo",
         "screen": "Pantalla {n}",
         "screens": "Pantallas",
         "settings": "Ajustes…",

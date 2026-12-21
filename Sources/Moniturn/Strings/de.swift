@@ -54,6 +54,8 @@ extension Strings {
         "remove_shortcut": "Kurzbefehl entfernen",
         "reopen": "Neu öffnen",
         "reopen_failed": "Neu öffnen fehlgeschlagen: {error} Beende die App und öffne sie selbst.",
+        "rotate": "Drehen",
+        "rotate_next": "Zum nächsten Winkel drehen",
         "screen": "Bildschirm {n}",
         "screens": "Bildschirme",
         "settings": "Einstellungen…",

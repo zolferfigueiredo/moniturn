@@ -54,6 +54,8 @@ extension Strings {
         "remove_shortcut": "Supprimer le raccourci",
         "reopen": "Rouvrir",
         "reopen_failed": "Impossible de rouvrir : {error} Quittez l’app et ouvrez-la vous-même.",
+        "rotate": "Faire pivoter",
+        "rotate_next": "Pivoter vers l’angle suivant",
         "screen": "Écran {n}",
         "screens": "Écrans",
         "settings": "Réglages…",

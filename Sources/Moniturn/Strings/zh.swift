@@ -54,6 +54,8 @@ extension Strings {
         "remove_shortcut": "移除快捷键",
         "reopen": "重新打开",
         "reopen_failed": "无法重新打开：{error} 请退出应用后自行打开。",
+        "rotate": "旋转",
+        "rotate_next": "旋转到下一个角度",
         "screen": "屏幕 {n}",
         "screens": "屏幕",
         "settings": "设置…",

@@ -54,6 +54,8 @@ extension Strings {
         "remove_shortcut": "단축키 제거",
         "reopen": "다시 열기",
         "reopen_failed": "다시 열 수 없음: {error} 앱을 종료한 후 직접 여세요.",
+        "rotate": "회전",
+        "rotate_next": "다음 각도로 회전",
         "screen": "화면 {n}",
         "screens": "화면",
         "settings": "설정…",

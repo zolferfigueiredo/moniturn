@@ -54,6 +54,8 @@ extension Strings {
         "remove_shortcut": "Rimuovi abbreviazione",
         "reopen": "Riapri",
         "reopen_failed": "Impossibile riaprire: {error} Esci dall’app e riaprila tu.",
+        "rotate": "Ruota",
+        "rotate_next": "Ruota all’angolo successivo",
         "screen": "Schermo {n}",
         "screens": "Schermi",
         "settings": "Impostazioni…",

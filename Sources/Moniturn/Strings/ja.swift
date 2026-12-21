@@ -54,6 +54,8 @@ extension Strings {
         "remove_shortcut": "ショートカットを削除",
         "reopen": "開き直す",
         "reopen_failed": "開き直せませんでした: {error} アプリを終了して、自分で開いてください。",
+        "rotate": "回転",
+        "rotate_next": "次の角度に回転",
         "screen": "画面 {n}",
         "screens": "画面",
         "settings": "設定…",

@@ -54,6 +54,8 @@ extension Strings {
         "remove_shortcut": "Remover atalho",
         "reopen": "Reabrir",
         "reopen_failed": "Não foi possível reabrir: {error} Encerre o app e abra-o você mesmo.",
+        "rotate": "Girar",
+        "rotate_next": "Girar para o próximo ângulo",
         "screen": "Tela {n}",
         "screens": "Telas",
         "settings": "Ajustes…",

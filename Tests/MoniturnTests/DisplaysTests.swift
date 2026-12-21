@@ -42,6 +42,19 @@ import Testing
     #expect(passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [1, 2, 9], mirror: false).isEmpty)
 }
 
+// Turning off the only screen on turns one that is off on instead; with none off, the main one stays on.
+@Test func oneScreenAlwaysStaysOn() {
+    #expect(keepingOneOn([], displays: [1, 2, 3], off: [3, 2], main: 1) == [2])
+    #expect(keepingOneOn([9], displays: [1, 2], off: [], main: 1) == [1])
+    #expect(keepingOneOn([], displays: [2], off: [], main: 1) == [2])
+    #expect(keepingOneOn([1, 9], displays: [1, 2], off: [2], main: 1) == [1])
+    #expect(keepingOneOn([], displays: [], off: [], main: 1).isEmpty)
+}
+
+@Test func rotationCycles() {
+    #expect([0, 90, 180, 270].map(nextRotation) == [90, 180, 270, 0])
+}
+
 @Test func pickerRowsLikeRectangle() {
     let rows = pickerOptions(count: 3, canTurnOff: true)
     #expect(rows.map { pickerTitle($0, in: .en) } == ["Screen 1 Only", "Screen 2 Only", "Screen 3 Only", "Screens 1 + 2", "Screens 1 + 3",

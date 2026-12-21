@@ -32,8 +32,32 @@ extension AppDelegate {
         menu.addItem(.sectionHeader(title: tr("screens")))
         let screens = displays.screens(), lit = screens.filter(\.lit).count
         for screen in screens {
-            // The last screen on stays on.
-            action(screen.name, #selector(toggleScreen), on: screen.lit, enabled: !screen.lit || lit > 1).representedObject = screen.id
+            // Turning off the last screen on turns another on instead (Displays.apply), so it needs another screen.
+            action(screen.name, #selector(toggleScreen), on: screen.lit, enabled: screens.count > 1).representedObject = screen.id
+        }
+        func angles(_ id: CGDirectDisplayID) -> NSMenu {
+            let angles = NSMenu()
+            let current = Int(CGDisplayRotation(id))
+            for (title, tag) in [(tr("rotate_next"), -1), ("0°", 0), ("90°", 90), ("180°", 180), ("270°", 270)] {
+                let entry = NSMenuItem(title: title, action: #selector(rotateScreen), keyEquivalent: "")
+                entry.target = self
+                entry.tag = tag  // -1: the next angle
+                entry.state = tag == current ? .on : .off
+                entry.representedObject = id
+                angles.addItem(entry)
+                if tag == -1 { angles.addItem(.separator()) }
+            }
+            return angles
+        }
+        let rotatable = screens.filter { $0.lit && displays.canRotate($0.id) }
+        if !rotatable.isEmpty {
+            let rotate = NSMenuItem(title: tr("rotate"), action: nil, keyEquivalent: "")
+            // One screen to rotate: its angles straight away.
+            rotate.submenu = rotatable.count == 1 ? angles(rotatable[0].id) : NSMenu()
+            if rotatable.count > 1 {
+                for screen in rotatable { rotate.submenu?.addItem(withTitle: screen.name, action: nil, keyEquivalent: "").submenu = angles(screen.id) }
+            }
+            menu.addItem(rotate)
         }
         action(tr("mirror"), #selector(toggleMirror), on: displays.mirroring, enabled: screens.count > 1)
         action(tr("all_on"), #selector(turnAllOn), enabled: lit < screens.count)
@@ -81,6 +105,11 @@ extension AppDelegate {
     @objc func toggleScreen(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? CGDirectDisplayID else { return }
         displays.apply(lit: lit.symmetricDifference([id]), mirror: displays.mirroring)
+    }
+
+    @objc func rotateScreen(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? CGDirectDisplayID else { return }
+        displays.rotate(id, to: sender.tag < 0 ? nextRotation(Int(CGDisplayRotation(id))) : sender.tag)
     }
 
     @objc func toggleMirror() {

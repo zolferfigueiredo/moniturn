@@ -54,6 +54,8 @@ extension Strings {
         "remove_shortcut": "Remove shortcut",
         "reopen": "Reopen",
         "reopen_failed": "Couldn’t reopen: {error} Quit and open it yourself.",
+        "rotate": "Rotate",
+        "rotate_next": "Rotate to next",
         "screen": "Screen {n}",
         "screens": "Screens",
         "settings": "Settings…",
