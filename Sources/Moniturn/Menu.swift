@@ -34,7 +34,10 @@ extension AppDelegate {
             // Turning off the last screen on turns another on instead (Displays.apply), so it needs another screen.
             let entry = action(screen.name, #selector(toggleScreen), on: screen.lit, enabled: !screen.locked && screens.count > 1)
             entry.representedObject = screen.id
-            if screen.locked { entry.subtitle = tr("virtual_screen") }
+            if screen.locked {
+                // macOS 14.0 to 14.3 has no subtitle: the title says it.
+                if #available(macOS 14.4, *) { entry.subtitle = tr("virtual_screen") } else { entry.title += " (\(tr("virtual_screen")))" }
+            }
         }
         action(tr("mirror"), #selector(toggleMirror), on: displays.mirroring, enabled: screens.count > 1)
         action(tr("all_on"), #selector(turnAllOn), enabled: lit < screens.count)
