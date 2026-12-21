@@ -1,7 +1,7 @@
 # Installs the DMG of release v<version>. CI keeps version equal to the app's, so a version bump bumps it too.
 # The app updates itself, so brew upgrade leaves it alone, and Gatekeeper checks its notarization.
 cask "moniturn" do
-  version "0.2.0"
+  version "0.2.1"
   sha256 :no_check
 
   url "https://github.com/zolferfigueiredo/moniturn/releases/download/v#{version}/Moniturn-#{version}.dmg"
@@ -10,7 +10,7 @@ cask "moniturn" do
   homepage "https://github.com/zolferfigueiredo/moniturn"
 
   auto_updates true
-  depends_on macos: :sequoia
+  depends_on macos: :sonoma
 
   app "Moniturn.app"
 

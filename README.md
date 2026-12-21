@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/zolferfigueiredo/moniturn/releases/latest"><img src="https://img.shields.io/github/v/release/zolferfigueiredo/moniturn" alt="Latest release"></a>
   <a href="https://www.swift.org"><img src="https://img.shields.io/badge/Swift-6.2-orange" alt="Swift 6.2"></a>
-  <img src="https://img.shields.io/badge/Platform-macOS%2015%2B-blue" alt="macOS 15 or later">
+  <img src="https://img.shields.io/badge/Platform-macOS%2014%2B-blue" alt="macOS 14 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow" alt="MIT license"></a>
   <a href="https://github.com/zolferfigueiredo/moniturn/actions/workflows/ci.yml"><img src="https://github.com/zolferfigueiredo/moniturn/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Languages-12-blue" alt="12 languages">
@@ -37,7 +37,7 @@ brew tap zolferfigueiredo/moniturn https://github.com/zolferfigueiredo/moniturn
 brew install --cask moniturn
 ```
 
-You need macOS 15 or later. Keep Moniturn in Applications: **Launch at login** and updates only work from there.
+You need macOS 14 or later. Keep Moniturn in Applications: **Launch at login** and updates only work from there.
 
 ## Features
 
