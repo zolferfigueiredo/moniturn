@@ -16,7 +16,7 @@ For anything bigger than a small fix, open an issue first so we can agree on the
 3. If you changed the app (anything in `Sources`, `Icon`, `Package.swift` or `Info.plist`), raise both versions in `Info.plist`, for example 1.2.3 to 1.2.4.
 4. Open a pull request against `main`.
 
-CI builds and tests it on macOS, counting any compiler warning as an error. It also runs shellcheck on the scripts and checks that the version went up.
+CI builds and tests it on macOS, counting any compiler warning as an error. It also runs shellcheck on the scripts and checks that the version went up and has its `release-notes/<version>.json`, in all 12 languages.
 
 ## Translations
 
