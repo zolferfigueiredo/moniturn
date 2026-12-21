@@ -100,6 +100,8 @@ struct ShortcutView: NSViewRepresentable {
     let action: HotKeyAction
     func makeNSView(context: Context) -> ShortcutField { ShortcutField(action) }
     func updateNSView(_ field: ShortcutField, context: Context) { field.show() }
+    // Its own size, not the width offered: a row with a shorter label offered more, which moved its field left.
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView field: ShortcutField, context: Context) -> CGSize? { field.fittingSize }
 }
 
 /// A button that records the shortcut, and a ✕ that removes it. It has to take ⌘ or ⌃, and be free in other apps
