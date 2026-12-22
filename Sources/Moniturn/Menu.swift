@@ -39,6 +39,7 @@ extension AppDelegate {
                 if #available(macOS 14.4, *) { entry.subtitle = tr("virtual_screen") } else { entry.title += " (\(tr("virtual_screen")))" }
             }
         }
+        action(tr("arrange"), #selector(arrangeScreens), enabled: listed.count > 1)
         menu.addItem(.separator())
         action(tr("mirror"), #selector(toggleMirror), on: displays.mirroring, enabled: screens.count > 1)
         action(tr("all_on"), #selector(turnAllOn), enabled: lit < screens.count)
@@ -134,6 +135,11 @@ extension AppDelegate {
     @objc func toggleMirror() {
         let mirroring = displays.mirroring
         displays.apply(lit: mirroring ? lit : Set(displays.screens().map(\.id)), mirror: !mirroring)
+    }
+
+    // System Settings shows its Arrange… button only while more than one screen is connected.
+    @objc func arrangeScreens() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension?arrangementSection")!)
     }
 
     @objc func turnAllOn() {

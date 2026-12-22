@@ -6,6 +6,7 @@ extension Strings {
         "all_on": "모든 화면 켜기",
         "app": "앱",
         "applications_only": "Moniturn은(는) 응용 프로그램 폴더에서 실행할 때만 스스로 업데이트합니다.",
+        "arrange": "화면 배치…",
         "auto": "자동으로 확인",
         "available": "Moniturn {version} 사용 가능",
         "by": "제작:",

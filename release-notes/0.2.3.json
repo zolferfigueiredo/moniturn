@@ -1,16 +1,16 @@
 {
   "version": "0.2.3",
   "date": "2026-12-22",
-  "de": ["Im Menü trennt jetzt eine Linie deine Bildschirme von „Bildschirme spiegeln“."],
-  "en": ["In the menu, a line now sets your screens apart from Mirror screens."],
-  "es": ["En el menú, una línea separa ahora tus pantallas de «Duplicar pantallas»."],
-  "fr": ["Dans le menu, une ligne sépare désormais vos écrans de « Recopier les écrans »."],
-  "it": ["Nel menu, una linea ora separa i tuoi schermi da «Duplica schermi»."],
-  "ja": ["メニューで、画面の一覧と「画面をミラーリング」の間に線が入るようになりました。"],
-  "ko": ["이제 메뉴에서 화면 목록과 '화면 미러링' 사이에 구분선이 있습니다."],
-  "pl": ["W menu linia oddziela teraz Twoje ekrany od „Powielaj ekrany”."],
-  "pt": ["No menu, uma linha agora separa suas telas de \"Espelhar telas\"."],
-  "ru": ["В меню линия теперь отделяет ваши экраны от «Дублировать экраны»."],
-  "uk": ["У меню лінія тепер відокремлює ваші екрани від «Дублювати екрани»."],
-  "zh": ["菜单中，屏幕列表与“镜像屏幕”之间现在有一条分隔线。"]
+  "de": ["Die Auswahl öffnet sich jetzt mit ⌃⌥⌘P, damit ⌥⌘P im Finder (Pfadleiste einblenden) wieder funktioniert. Ein selbst aufgenommener Kurzbefehl bleibt.", "Im Menü trennt jetzt eine Linie deine Bildschirme von „Bildschirme spiegeln“.", "„Bildschirme anordnen…“ im Menü öffnet „Displays“ in den Systemeinstellungen, wo du deine Bildschirme an ihren Platz ziehst."],
+  "en": ["The picker now opens on ⌃⌥⌘P, so Finder’s ⌥⌘P (Show Path Bar) works again. A shortcut you recorded stays as it is.", "In the menu, a line now sets your screens apart from Mirror screens.", "Arrange screens… in the menu opens Displays in System Settings, where you drag your screens into place."],
+  "es": ["El selector se abre ahora con ⌃⌥⌘P, así que ⌥⌘P del Finder (Mostrar barra de ruta) vuelve a funcionar. Un atajo que hayas grabado se mantiene.", "En el menú, una línea separa ahora tus pantallas de «Duplicar pantallas».", "«Organizar pantallas…», en el menú, abre Pantallas en Ajustes del Sistema, donde arrastras tus pantallas a su sitio."],
+  "fr": ["Le sélecteur s’ouvre désormais avec ⌃⌥⌘P, pour que ⌥⌘P dans le Finder (Afficher la barre du chemin d’accès) fonctionne à nouveau. Un raccourci que vous avez enregistré reste tel quel.", "Dans le menu, une ligne sépare désormais vos écrans de « Recopier les écrans ».", "« Disposer les écrans… », dans le menu, ouvre Moniteurs dans Réglages Système, où vous glissez vos écrans à leur place."],
+  "it": ["Il selettore ora si apre con ⌃⌥⌘P, così ⌥⌘P del Finder (Mostra barra del percorso) torna a funzionare. Una scorciatoia che hai registrato resta com’è.", "Nel menu, una linea ora separa i tuoi schermi da «Duplica schermi».", "«Disponi schermi…» nel menu apre Monitor in Impostazioni di Sistema, dove trascini gli schermi al loro posto."],
+  "ja": ["ピッカーは⌃⌥⌘Pで開くようになり、Finderの⌥⌘P（パスバーを表示）が再び使えます。自分で登録したショートカットはそのままです。", "メニューで、画面の一覧と「画面をミラーリング」の間に線が入るようになりました。", "メニューの「画面を配置…」で、システム設定の「ディスプレイ」が開き、画面をドラッグして並べられます。"],
+  "ko": ["이제 선택기가 ⌃⌥⌘P로 열려 Finder의 ⌥⌘P(경로 막대 보기)가 다시 작동합니다. 직접 녹화한 단축키는 그대로 유지됩니다.", "이제 메뉴에서 화면 목록과 '화면 미러링' 사이에 구분선이 있습니다.", "메뉴의 '화면 배치…'를 누르면 시스템 설정의 디스플레이가 열리고, 화면을 드래그해 배치할 수 있습니다."],
+  "pl": ["Wybór ekranów otwiera się teraz skrótem ⌃⌥⌘P, więc ⌥⌘P w Finderze (Pokaż pasek ścieżki) znów działa. Nagrany przez Ciebie skrót zostaje bez zmian.", "W menu linia oddziela teraz Twoje ekrany od „Powielaj ekrany”.", "„Rozmieść ekrany…” w menu otwiera Wyświetlacze w Ustawieniach systemowych, gdzie przeciągasz ekrany na miejsce."],
+  "pt": ["O seletor agora abre com ⌃⌥⌘P, então o ⌥⌘P do Finder (Mostrar Barra de Caminho) volta a funcionar. Um atalho que você gravou continua igual.", "No menu, uma linha agora separa suas telas de \"Espelhar telas\".", "\"Organizar telas…\", no menu, abre Telas nos Ajustes do Sistema, onde você arrasta suas telas para o lugar."],
+  "ru": ["Выбор экранов теперь открывается по ⌃⌥⌘P, и ⌥⌘P в Finder (Показать строку пути) снова работает. Записанное вами сочетание клавиш остаётся прежним.", "В меню линия теперь отделяет ваши экраны от «Дублировать экраны».", "«Расположить экраны…» в меню открывает «Мониторы» в Системных настройках, где экраны перетаскиваются на свои места."],
+  "uk": ["Вибір екранів тепер відкривається за ⌃⌥⌘P, і ⌥⌘P у Finder (Показати рядок шляху) знову працює. Записане вами сполучення клавіш лишається як є.", "У меню лінія тепер відокремлює ваші екрани від «Дублювати екрани».", "«Розташувати екрани…» у меню відкриває «Дисплеї» в Системних параметрах, де екрани перетягуються на свої місця."],
+  "zh": ["选择器现在用 ⌃⌥⌘P 打开，访达的 ⌥⌘P（显示路径栏）恢复可用。你录制过的快捷键保持不变。", "菜单中，屏幕列表与“镜像屏幕”之间现在有一条分隔线。", "菜单中的“排列屏幕…”会打开系统设置中的“显示器”，在那里拖动屏幕摆好位置。"]
 }

@@ -6,6 +6,7 @@ extension Strings {
         "all_on": "Allumer tous les écrans",
         "app": "App",
         "applications_only": "Moniturn ne se met à jour que lorsqu’il est lancé depuis le dossier Applications.",
+        "arrange": "Disposer les écrans…",
         "auto": "Vérifier automatiquement",
         "available": "Moniturn {version} est disponible",
         "by": "Créé par",

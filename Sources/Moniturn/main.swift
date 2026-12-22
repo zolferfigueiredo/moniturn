@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Task { showUpdateComplete() }  // after launch finishes, not in the middle of it
     }
 
-    /// The picker's is ⌥⌘P until another is recorded, rotation's none until one is. Removed, either is none.
+    /// The picker's is ⌃⌥⌘P until another is recorded, rotation's none until one is. Removed, either is none.
     func shortcut(for action: HotKeyAction) -> Shortcut? {
         guard let data = defaults.data(forKey: action.defaultsKey) else { return action.standard }
         return (try? JSONDecoder().decode(Shortcut?.self, from: data)) ?? nil

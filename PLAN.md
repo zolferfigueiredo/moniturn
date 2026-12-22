@@ -35,9 +35,9 @@ The trigger is the sleep fix, commit 3f7e8b2 (`displays()` in Rectangle's `Displ
 - Menu, model A: Settings… ⌘,; a "Screens" section with one checkmark item per screen (click turns it
   off or on), "Mirror screens", "Turn all screens on" (disabled while all are on); then the standard footer
   (Launch at login, Keep in Dock, About Moniturn, Check for updates…, Check automatically ▸, Quit).
-- **⌘⌥P** opens the picker from Rectangle's Display Mode: every set of screens, then Mirror All Screens, with a
-  number badge on each screen; pressing it again moves down, letting go applies. Changeable in Settings. While
-  Moniturn runs, Finder's own ⌥⌘P (Show Path Bar) stops working; that is the cost of this default.
+- **⌃⌥⌘P** opens the picker from Rectangle's Display Mode: every set of screens, then Mirror All Screens, with a
+  number badge on each screen; pressing it again moves down, letting go applies. Changeable in Settings. Not ⌥⌘P,
+  which is Finder's own Show Path Bar.
 - Settings window, two tabs: General (shortcut, language) and About. The Update window as in the standard.
 - Logo, sketch 3: a dark monitor behind a lit green one, a white curved arrow turning from the dark to the
   lit, on a deep green plate. Drawn by `Icon/make-icon.swift`; the DMG background uses the same greens, with a

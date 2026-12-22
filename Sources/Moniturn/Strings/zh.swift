@@ -6,6 +6,7 @@ extension Strings {
         "all_on": "打开所有屏幕",
         "app": "应用",
         "applications_only": "Moniturn 仅在从“应用程序”文件夹运行时才会自行更新。",
+        "arrange": "排列屏幕…",
         "auto": "自动检查",
         "available": "Moniturn {version} 已可用",
         "by": "作者:",

@@ -6,6 +6,7 @@ extension Strings {
         "all_on": "Увімкнути всі екрани",
         "app": "Застосунок",
         "applications_only": "Moniturn оновлюється сам, лише коли запущений із папки «Програми».",
+        "arrange": "Розташувати екрани…",
         "auto": "Перевіряти автоматично",
         "available": "Доступна версія Moniturn {version}",
         "by": "Автор:",
