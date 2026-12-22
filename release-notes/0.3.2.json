@@ -1,0 +1,16 @@
+{
+  "version": "0.3.2",
+  "date": "2026-12-22",
+  "de": ["Wenn du in der Auswahl Bildschirme wählst, verschwindet die Auswahl jetzt sofort, statt eingefroren stehen zu bleiben, während die Bildschirme umschalten.", "Auf Intel-MacBooks wird der eingebaute Bildschirm jetzt ganz dunkel, wenn du ihn ausschaltest, und kommt mit seiner vorherigen Helligkeit zurück."],
+  "en": ["Choosing screens in the picker now takes the picker away at once, instead of leaving it frozen on screen while the screens change.", "On Intel MacBooks, the built-in screen now goes fully dark when you turn it off, and comes back at the brightness it had."],
+  "es": ["Al elegir pantallas en el selector, este ahora desaparece al instante, en vez de quedarse congelado mientras cambian las pantallas.", "En los MacBook con Intel, la pantalla integrada ahora se queda totalmente a oscuras al apagarla y vuelve con el brillo que tenía."],
+  "fr": ["Quand vous choisissez des écrans dans le sélecteur, il disparaît désormais aussitôt, au lieu de rester figé pendant que les écrans changent.", "Sur les MacBook Intel, l’écran intégré devient désormais complètement noir quand vous l’éteignez, et revient avec la luminosité qu’il avait."],
+  "it": ["Quando scegli gli schermi nel selettore, ora sparisce subito, invece di restare bloccato mentre gli schermi cambiano.", "Sui MacBook Intel, lo schermo integrato ora diventa del tutto scuro quando lo spegni, e torna con la luminosità che aveva."],
+  "ja": ["ピッカーで画面を選ぶと、画面の切り替え中に固まったまま残らず、すぐに閉じるようになりました。", "Intel 搭載の MacBook で、内蔵画面をオフにすると完全に暗くなり、オンに戻すと元の明るさに戻るようになりました。"],
+  "ko": ["이제 선택기에서 화면을 고르면, 화면이 바뀌는 동안 멈춘 채 남아 있지 않고 바로 사라집니다.", "Intel MacBook에서 이제 내장 화면을 끄면 완전히 어두워지고, 다시 켜면 원래 밝기로 돌아옵니다."],
+  "pl": ["Wybór ekranów znika teraz od razu po wybraniu ekranów, zamiast zastygać na ekranie podczas ich przełączania.", "Na MacBookach z procesorem Intel wbudowany ekran po wyłączeniu robi się teraz całkiem ciemny, a po włączeniu wraca z poprzednią jasnością."],
+  "pt": ["Ao escolher telas no seletor, ele agora some na hora, em vez de ficar congelado na tela enquanto as telas mudam.", "Em MacBooks com Intel, a tela integrada agora fica totalmente escura quando você a desliga, e volta com o brilho que tinha."],
+  "ru": ["Выбор экранов теперь закрывается сразу после выбора, а не зависает на экране, пока экраны переключаются.", "На MacBook с процессором Intel встроенный экран теперь полностью гаснет при выключении и возвращается с прежней яркостью."],
+  "uk": ["Вибір екранів тепер закривається одразу після вибору, а не зависає на екрані, поки екрани перемикаються.", "На MacBook із процесором Intel вбудований екран тепер повністю гасне під час вимкнення й повертається з попередньою яскравістю."],
+  "zh": ["在选择器中选好屏幕后，选择器现在会立即消失，不再在屏幕切换时卡在屏幕上。", "在 Intel MacBook 上，内置屏幕关闭时现在会完全变暗，重新打开时恢复原来的亮度。"]
+}

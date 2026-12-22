@@ -47,7 +47,13 @@ final class ScreenPicker {
         let panel = PickerPanel(rows: rows, selected: options.firstIndex(of: current) ?? 0, screen: screen,
                                 onChoose: { [weak self] index in
                                     self?.close()
-                                    displays.apply(lit: Set(options[index].screens.map { ids[$0] }), mirror: options[index].mirror)
+                                    // The window server only learns the picker is gone once the main thread is next
+                                    // idle, and turning a screen off can hold that thread for seconds (9 on an Intel
+                                    // MacBook Pro): changed at once, the picker stayed frozen on the screen left on.
+                                    Task {
+                                        try? await Task.sleep(for: .milliseconds(100))
+                                        displays.apply(lit: Set(options[index].screens.map { ids[$0] }), mirror: options[index].mirror)
+                                    }
                                 },
                                 onCancel: { [weak self] in self?.close() })
         self.panel = panel
