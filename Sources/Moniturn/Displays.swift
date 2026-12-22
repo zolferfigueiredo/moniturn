@@ -1,5 +1,6 @@
 import AppKit
 import IOKit.graphics
+import VirtualScreens
 
 /// A screen as the menu lists it.
 nonisolated struct Screen: Equatable {
@@ -52,6 +53,18 @@ nonisolated enum BrightnessChange: Equatable { case dim, restore }
 nonisolated func brightnessChange(wasOn: Bool, isOn: Bool, saved: Bool) -> BrightnessChange? {
     if wasOn, !isOn { return .dim }
     return isOn && saved ? .restore : nil
+}
+
+nonisolated enum AnchorStep: Equatable { case make, dropFirst, dropAfter }
+
+/// The hidden screen kept while the built-in one is off (see Displays.makeAnchor): made before the built-in goes off,
+/// with another screen staying on for it to mirror. Dropped before the built-in comes back while another screen is
+/// plugged in, even one going off, else once it's back: unplugged, the hidden one was all that was left.
+nonisolated func anchorStep(turningOff: Bool, turningOn: Bool, othersStayOn: Bool, othersPluggedIn: Bool,
+                            anchored: Bool) -> AnchorStep? {
+    if turningOff, othersStayOn, !anchored { return .make }
+    guard turningOn, anchored else { return nil }
+    return othersPluggedIn ? .dropFirst : .dropAfter
 }
 
 /// 0, 90, 180, 270, then 0 again.
@@ -150,6 +163,16 @@ func isVirtual(_ id: CGDirectDisplayID) -> Bool {
     return info["IODisplayLocation"] == nil
 }
 
+/// What an Intel Mac keeps online once the last screen in use is unplugged: that screen under a new ID, with no picture
+/// and nothing CoreDisplay knows about it. Counted as a screen in use, it kept the screens turned off here from coming
+/// back, and left the Mac with none until WindowServer was killed.
+func isPlaceholder(_ id: CGDirectDisplayID) -> Bool {
+    guard let infoDictionary else { return false }
+    guard let info = infoDictionary(id) else { return true }
+    info.release()
+    return false
+}
+
 /// No public call rotates a screen. IOKit's kIOFBSetTransform needs an IOFramebuffer, which Apple silicon doesn't
 /// have; MonitorPanel's MPDisplay is what System Settings itself calls, on both chips (so does displayplacer).
 private func panelDisplay(_ id: CGDirectDisplayID) -> (manager: NSObject, display: NSObject)? {
@@ -170,6 +193,13 @@ final class Displays: NSObject {
     private var off = Set<CGDirectDisplayID>()
     private var frames: [CGDirectDisplayID: CGRect] = [:]
     private var asleep = false
+    /// The hidden screen kept while the built-in one is off (see makeAnchor), on Intel Macs, until making one fails.
+    private var anchor: VirtualScreen?
+    #if arch(x86_64)
+    private var anchors = true
+    #else
+    private var anchors = false
+    #endif
 
     override init() {
         super.init()
@@ -213,7 +243,91 @@ final class Displays: NSObject {
     /// Before quitting: macOS would turn the screens back on by itself, but the built-in one would stay at 0.
     func turnAllOn() {
         guard !off.isEmpty else { return }
+        if let id = anchor?.displayID {
+            anchor = nil
+            // Quitting: the run loop has no later turn, so this one waits for macOS to take the hidden screen away.
+            let end = Date() + 2
+            while isOnline(id), Date() < end { RunLoop.current.run(until: Date() + 0.05) }
+        }
         apply(lit: Set(online()).union(off), mirror: mirroring)
+    }
+
+    private func isOnline(_ id: CGDirectDisplayID) -> Bool {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 32), count: UInt32 = 0
+        CGGetOnlineDisplayList(UInt32(ids.count), &ids, &count)
+        return ids.prefix(Int(count)).contains(id)
+    }
+
+    /// An Intel Mac can't turn its built-in screen back on once the last other screen in use is unplugged:
+    /// WindowServer, left with none, throws the built-in away, and its watchdog then ends the session. So while the
+    /// built-in is off, a hidden screen mirrors one that is on. Unplugged, it's what is left, and the built-in comes
+    /// back. Made while the built-in is still on: made once it was off, macOS blanked the built-in for good.
+    private func makeAnchor(mirroring master: CGDirectDisplayID, then next: @escaping () -> Void) -> Bool {
+        guard let mode = CGDisplayCopyDisplayMode(master),
+              let screen = VirtualScreen(name: "Moniturn", width: UInt32(mode.width), height: UInt32(mode.height),
+                                         hiDPI: mode.pixelWidth > mode.width, refreshRate: mode.refreshRate > 0 ? mode.refreshRate : 60)
+        else {
+            anchors = false
+            return false
+        }
+        anchor = screen
+        let id = screen.displayID
+        Task {
+            var result = CGError.failure
+            defer {
+                log.notice("hidden screen \(id, privacy: .public) mirrors \(master, privacy: .public): \(result.rawValue, privacy: .public)")
+                if result != .success {
+                    // Not tried again until the next launch: next() would only come back here.
+                    anchor = nil
+                    anchors = false
+                }
+                next()
+            }
+            guard await waitFor({ self.isOnline(id) }) else { return }
+            // A new screen starts 1 by 1, and mirroring takes the best mode both screens have: mirrored that soon, the
+            // other screen went to 640 by 480, grey for seconds. Given the other's mode first, it keeps its own.
+            let options = [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary
+            guard let same = (CGDisplayCopyAllDisplayModes(id, options) as? [CGDisplayMode])?.first(where: {
+                $0.width == mode.width && $0.height == mode.height && $0.pixelWidth == mode.pixelWidth && $0.pixelHeight == mode.pixelHeight
+            }) else { return }
+            if CGDisplayCopyDisplayMode(id)?.ioDisplayModeID != same.ioDisplayModeID {
+                result = configure { CGConfigureDisplayWithDisplayMode($0, id, same, nil) }
+                guard result == .success else { return }
+            }
+            guard await waitFor({ CGDisplayBounds(id).width == CGFloat(mode.width) }) else { return result = .failure }
+            // macOS can mirror it by itself, to where a screen like it was before; asked again, the call then waits
+            // 10 seconds for a change that never comes.
+            result = CGDisplayMirrorsDisplay(id) == master ? .success : configure { CGConfigureDisplayMirrorOfDisplay($0, id, master) }
+        }
+        return true
+    }
+
+    private func configure(_ change: (CGDisplayConfigRef?) -> CGError) -> CGError {
+        var config: CGDisplayConfigRef?
+        var result = CGBeginDisplayConfiguration(&config)
+        if result == .success { result = change(config) }
+        if result == .success { return CGCompleteDisplayConfiguration(config, .forAppOnly) }
+        CGCancelDisplayConfiguration(config)
+        return result
+    }
+
+    /// Up to 3 seconds.
+    private func waitFor(_ done: () -> Bool) async -> Bool {
+        for _ in 0..<60 {
+            if done() { return true }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return done()
+    }
+
+    private func dropAnchor(then next: @escaping () -> Void) {
+        guard let id = anchor?.displayID else { return next() }
+        anchor = nil
+        Task {
+            let gone = await waitFor { !self.isOnline(id) }
+            log.notice("hidden screen \(id, privacy: .public) gone: \(gone, privacy: .public)")
+            next()
+        }
     }
 
     /// Kept by display ID, so a screen that is off, or mirrored, keeps the name it had while it showed.
@@ -227,7 +341,7 @@ final class Displays: NSObject {
         CGGetOnlineDisplayList(0, nil, &count)
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
         CGGetOnlineDisplayList(count, &ids, &count)
-        return ids.prefix(Int(count)).filter { isVirtual($0) == virtual }
+        return ids.prefix(Int(count)).filter { $0 != anchor?.displayID && !isPlaceholder($0) && isVirtual($0) == virtual }
     }
 
     /// Only mirroring between screens listed here: a screen mirroring another app's virtual display is that app's.
@@ -251,7 +365,7 @@ final class Displays: NSObject {
         if let displayList, displayList(UInt32(ids.count), &ids, &count) == .success {
             // A closed lid takes the built-in screen offline, and it isn't one to turn on.
             off.formUnion(ids.prefix(Int(count)).filter {
-                !online.contains($0) && CGDisplayIsBuiltin($0) == 0
+                !online.contains($0) && CGDisplayIsBuiltin($0) == 0 && $0 != anchor?.displayID
                     && isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0)) && !isVirtual($0)
             })
         }
@@ -290,6 +404,15 @@ final class Displays: NSObject {
         let dimming = builtIn.flatMap {
             brightnessChange(wasOn: online.contains($0) && !off.contains($0), isOn: lit.contains($0), saved: savedBrightness != nil)
         }
+        let others = lit.subtracting(builtIn.map { [$0] } ?? []).intersection(online)
+        let step = builtIn.flatMap { id in
+            anchors ? anchorStep(turningOff: dimming == .dim, turningOn: lit.contains(id) && !(online.contains(id) && !off.contains(id)),
+                                 othersStayOn: !others.isEmpty, othersPluggedIn: online.contains { $0 != id }, anchored: anchor != nil) : nil
+        }
+        // Each comes back here once the hidden screen is there, or gone.
+        let master = others.contains(CGMainDisplayID()) ? CGMainDisplayID() : others.min()
+        if step == .make, let master, makeAnchor(mirroring: master, then: { self.apply(lit: wanted, mirror: mirror) }) { return }
+        if step == .dropFirst { return dropAnchor { self.apply(lit: wanted, mirror: mirror) } }
         // Before it goes off, while macOS still takes its ID: the screen goes dark at once, not seconds later.
         if let builtIn, dimming == .dim { setBrightness(of: builtIn, .dim) }
         // Powered before it comes on, for macOS to bring it up into a panel that is on.
@@ -301,7 +424,10 @@ final class Displays: NSObject {
                 // A screen unplugged while off fails the whole pass, like an empty slot: each comes back on its
                 // own instead, and one that can't is gone.
                 guard index == 0, bringsBack else {
-                    if let builtIn, dimming == .dim { setBrightness(of: builtIn, .restore) }
+                    if let builtIn, dimming == .dim {
+                        setBrightness(of: builtIn, .restore)
+                        anchor = nil  // the built-in stays on
+                    }
                     return failed(error)
                 }
                 for id in off { try? configure([Change(id: id, enable: true)]) }
@@ -312,6 +438,10 @@ final class Displays: NSObject {
         }
         off = all.subtracting(lit)
         if dimming == .dim { setPanelPower(on: false) }
+        if step == .dropAfter {
+            anchor = nil
+            log.notice("built-in back after the last other screen went: hidden screen dropped")
+        }
         if let builtIn, dimming == .restore { setBrightness(of: builtIn, .restore) }
         log.notice("on: \(lit.sorted(), privacy: .public), off: \(self.off.sorted(), privacy: .public), mirror: \(mirror, privacy: .public)")
     }

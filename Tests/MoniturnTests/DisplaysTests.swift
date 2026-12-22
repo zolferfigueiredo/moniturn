@@ -16,6 +16,13 @@ import Testing
     #expect(!isRealDisplay(vendor: 0xFFFF_FFFF, model: 0xFFFF_FFFF))
 }
 
+// 0x003f003e is what WindowServer renamed a Dell to when it was unplugged from an Intel MacBook Pro left with no other
+// screen on: online, but nothing CoreDisplay knows about.
+@MainActor @Test func aDisplayCoreDisplayKnowsNothingAboutIsAPlaceholder() {
+    #expect(isPlaceholder(0x003F_003E))
+    #expect(!isPlaceholder(CGMainDisplayID()))
+}
+
 @Test func theBuiltInGoesDarkAsItGoesOffAndGetsItsBrightnessBack() {
     #expect(brightnessChange(wasOn: true, isOn: false, saved: false) == .dim)
     #expect(brightnessChange(wasOn: false, isOn: true, saved: true) == .restore)
@@ -78,4 +85,18 @@ import Testing
     // Without SkyLight's call nothing can go off: all of them, or mirrored.
     #expect(pickerOptions(count: 2, canTurnOff: false) == [PickerOption(screens: [0, 1], mirror: false), PickerOption(screens: [0, 1], mirror: true)])
     #expect(pickerOptions(count: 1, canTurnOff: true) == [PickerOption(screens: [0], mirror: false)])
+}
+
+@Test func theHiddenScreenComesBeforeTheBuiltInGoesAndGoesBeforeItComesBack() {
+    #expect(anchorStep(turningOff: true, turningOn: false, othersStayOn: true, othersPluggedIn: true, anchored: false) == .make)
+    #expect(anchorStep(turningOff: true, turningOn: false, othersStayOn: true, othersPluggedIn: true, anchored: true) == nil)
+    #expect(anchorStep(turningOff: false, turningOn: true, othersStayOn: true, othersPluggedIn: true, anchored: true) == .dropFirst)
+    #expect(anchorStep(turningOff: false, turningOn: true, othersStayOn: false, othersPluggedIn: false, anchored: true) == .dropAfter)  // unplugged
+    #expect(anchorStep(turningOff: false, turningOn: true, othersStayOn: true, othersPluggedIn: true, anchored: false) == nil)
+    #expect(anchorStep(turningOff: false, turningOn: false, othersStayOn: true, othersPluggedIn: true, anchored: true) == nil)
+}
+
+// Dell only, then built-in only: the Dell is going off but still plugged in, so the hidden screen goes first.
+@Test func theHiddenScreenGoesFirstWhileAnotherScreenIsPluggedIn() {
+    #expect(anchorStep(turningOff: false, turningOn: true, othersStayOn: false, othersPluggedIn: true, anchored: true) == .dropFirst)
 }

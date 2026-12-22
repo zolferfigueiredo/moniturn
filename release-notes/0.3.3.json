@@ -1,0 +1,16 @@
+{
+  "version": "0.3.3",
+  "date": "2026-12-22",
+  "de": ["Auf Intel-MacBooks kannst du jetzt den externen Bildschirm abziehen, während der eingebaute aus ist: Der eingebaute Bildschirm geht wieder an, statt dass macOS die Sitzung beendet."],
+  "en": ["On Intel MacBooks, you can now unplug your external screen while the built-in one is off: the built-in screen comes back on, instead of macOS ending your session."],
+  "es": ["En los MacBook con Intel, ahora puedes desconectar la pantalla externa mientras la integrada está apagada: la integrada vuelve a encenderse, en vez de que macOS cierre tu sesión."],
+  "fr": ["Sur les MacBook Intel, vous pouvez désormais débrancher l’écran externe pendant que l’écran intégré est éteint : l’écran intégré se rallume, au lieu que macOS ferme votre session."],
+  "it": ["Sui MacBook Intel, ora puoi scollegare lo schermo esterno mentre quello integrato è spento: lo schermo integrato si riaccende, invece di far chiudere la sessione a macOS."],
+  "ja": ["Intel 搭載の MacBook で、内蔵画面をオフにしたまま外部画面を外せるようになりました。macOS がセッションを終了せず、内蔵画面がオンに戻ります。"],
+  "ko": ["Intel MacBook에서 이제 내장 화면이 꺼진 상태로 외부 화면을 분리할 수 있습니다. macOS가 세션을 끝내는 대신 내장 화면이 다시 켜집니다."],
+  "pl": ["Na MacBookach z procesorem Intel możesz teraz odłączyć zewnętrzny ekran, gdy wbudowany jest wyłączony: wbudowany ekran włącza się z powrotem, zamiast macOS kończyć twoją sesję."],
+  "pt": ["Em MacBooks com Intel, agora você pode desconectar a tela externa enquanto a integrada está desligada: a tela integrada volta a ligar, em vez de o macOS encerrar sua sessão."],
+  "ru": ["На MacBook с процессором Intel теперь можно отключить внешний экран, пока встроенный выключен: встроенный экран снова включается, а macOS не завершает сеанс."],
+  "uk": ["На MacBook із процесором Intel тепер можна від’єднати зовнішній екран, поки вбудований вимкнений: вбудований екран знову вмикається, а macOS не завершує сеанс."],
+  "zh": ["在 Intel MacBook 上，现在可以在内置屏幕关闭时拔下外接屏幕：内置屏幕会重新打开，macOS 不会再结束你的会话。"]
+}
