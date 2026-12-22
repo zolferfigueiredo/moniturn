@@ -1,16 +1,16 @@
 {
   "version": "0.4.0",
   "date": "2026-12-22",
-  "de": ["Bildschirme über AirPlay, etwa dein Fernseher, lassen sich jetzt aus- und einschalten, genau wie Bildschirme am Kabel."],
-  "en": ["Screens on AirPlay, like your TV, can now be turned off and on, just like screens on a cable."],
-  "es": ["Las pantallas por AirPlay, como tu televisor, ahora se pueden apagar y encender, igual que las conectadas por cable."],
-  "fr": ["Les écrans en AirPlay, comme votre téléviseur, peuvent désormais être éteints et rallumés, tout comme les écrans branchés par câble."],
-  "it": ["Gli schermi su AirPlay, come il tuo televisore, ora si possono spegnere e riaccendere, proprio come quelli collegati via cavo."],
-  "ja": ["テレビなど AirPlay で接続した画面も、ケーブルで接続した画面と同じようにオフ、オンにできるようになりました。"],
-  "ko": ["이제 TV처럼 AirPlay로 연결한 화면도 케이블로 연결한 화면과 똑같이 끄고 켤 수 있습니다."],
-  "pl": ["Ekrany przez AirPlay, na przykład telewizor, można teraz wyłączać i włączać tak samo jak ekrany podłączone kablem."],
-  "pt": ["Telas no AirPlay, como a sua TV, agora podem ser desligadas e ligadas, assim como as telas conectadas por cabo."],
-  "ru": ["Экраны по AirPlay, например телевизор, теперь можно выключать и включать так же, как экраны, подключённые кабелем."],
-  "uk": ["Екрани через AirPlay, наприклад телевізор, тепер можна вимикати й вмикати так само, як екрани, під’єднані кабелем."],
-  "zh": ["通过 AirPlay 连接的屏幕（例如电视）现在也可以关闭和打开，和用线缆连接的屏幕一样。"]
+  "de": ["Bildschirme über AirPlay, etwa dein Fernseher, lassen sich jetzt aus- und einschalten, genau wie Bildschirme am Kabel.", "Bildschirme werden jetzt alphabetisch aufgelistet."],
+  "en": ["Screens on AirPlay, like your TV, can now be turned off and on, just like screens on a cable.", "Screens are now listed alphabetically."],
+  "es": ["Las pantallas por AirPlay, como tu televisor, ahora se pueden apagar y encender, igual que las conectadas por cable.", "Las pantallas ahora aparecen en orden alfabético."],
+  "fr": ["Les écrans en AirPlay, comme votre téléviseur, peuvent désormais être éteints et rallumés, tout comme les écrans branchés par câble.", "Les écrans sont désormais classés par ordre alphabétique."],
+  "it": ["Gli schermi su AirPlay, come il tuo televisore, ora si possono spegnere e riaccendere, proprio come quelli collegati via cavo.", "Gli schermi ora sono elencati in ordine alfabetico."],
+  "ja": ["テレビなど AirPlay で接続した画面も、ケーブルで接続した画面と同じようにオフ、オンにできるようになりました。", "画面が名前順に並ぶようになりました。"],
+  "ko": ["이제 TV처럼 AirPlay로 연결한 화면도 케이블로 연결한 화면과 똑같이 끄고 켤 수 있습니다.", "이제 화면이 이름순으로 표시됩니다."],
+  "pl": ["Ekrany przez AirPlay, na przykład telewizor, można teraz wyłączać i włączać tak samo jak ekrany podłączone kablem.", "Ekrany są teraz wymienione alfabetycznie."],
+  "pt": ["Telas no AirPlay, como a sua TV, agora podem ser desligadas e ligadas, assim como as telas conectadas por cabo.", "As telas agora aparecem em ordem alfabética."],
+  "ru": ["Экраны по AirPlay, например телевизор, теперь можно выключать и включать так же, как экраны, подключённые кабелем.", "Экраны теперь перечислены в алфавитном порядке."],
+  "uk": ["Екрани через AirPlay, наприклад телевізор, тепер можна вимикати й вмикати так само, як екрани, під’єднані кабелем.", "Екрани тепер перелічено за алфавітом."],
+  "zh": ["通过 AirPlay 连接的屏幕（例如电视）现在也可以关闭和打开，和用线缆连接的屏幕一样。", "屏幕现在按名称顺序排列。"]
 }

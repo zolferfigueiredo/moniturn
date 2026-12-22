@@ -6,7 +6,7 @@ import VirtualScreens
 nonisolated struct Screen: Equatable {
     let id: CGDirectDisplayID
     var name: String
-    var x: CGFloat  // its left edge: the menu goes left to right
+    var x: CGFloat  // its left edge
     var lit: Bool
     var locked = false  // another app's virtual screen: listed, never changed
 }
@@ -18,6 +18,14 @@ nonisolated struct Screen: Equatable {
 nonisolated func isRealDisplay(vendor: UInt32, model: UInt32) -> Bool {
     let none: Set<UInt32> = [0, .max]
     return !none.contains(vendor) || !none.contains(model)
+}
+
+/// By name, and left to right within one model.
+nonisolated func alphabetical(_ screens: [Screen]) -> [Screen] {
+    screens.sorted {
+        let order = $0.name.localizedStandardCompare($1.name)
+        return order == .orderedSame ? ($0.x, $0.id) < ($1.x, $1.id) : order == .orderedAscending
+    }
 }
 
 /// Screens of one model are told apart left to right: two by side, more by number.
@@ -390,7 +398,7 @@ final class Displays: NSObject {
             return screen
         }
         let labels = labels(named)
-        return named.map { screen in
+        return alphabetical(named).map { screen in
             var screen = screen
             screen.name = labels[screen.id] ?? screen.name
             return screen

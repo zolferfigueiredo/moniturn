@@ -46,6 +46,12 @@ import Testing
     #expect(labels(three, in: .en) == [4: "DELL U2723QE (1)", 2: "DELL U2723QE (2)", 3: "DELL U2723QE (3)"])
 }
 
+@Test func screensAreListedAlphabetically() {
+    let screens = [Screen(id: 5, name: "TV", x: 0, lit: true), Screen(id: 3, name: "DELL U2723QE", x: 3840, lit: true),
+                   Screen(id: 4, name: "DELL U2723QE", x: 1710, lit: false), Screen(id: 1, name: "built-in Retina Display", x: 9000, lit: true)]
+    #expect(alphabetical(screens).map(\.id) == [1, 4, 3, 5])
+}
+
 @Test func turningScreensOff() {
     #expect(passes(displays: [1, 2, 3], off: [], mirrors: [:], main: 1, lit: [1], mirror: false)
         == [[Change(id: 2, enable: false), Change(id: 3, enable: false)]])
