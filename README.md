@@ -67,7 +67,8 @@ You need macOS 14 or later. Keep Moniturn in Applications: **Launch at login** a
 
 - macOS has no public way to turn a screen off, so Moniturn uses `SLSConfigureDisplayEnabled`, a private call in macOS's SkyLight framework, through `dlsym`. Mirroring uses Core Graphics' public `CGConfigureDisplayMirrorOfDisplay`.
 - A screen turned off is changed for Moniturn only (`CGCompleteDisplayConfiguration` with `.forAppOnly`), which is why quitting brings it back.
-- An Intel Mac keeps sending a signal to a screen that is off, so Moniturn puts an external one to sleep with a DDC/CI message over the video cable, and wakes it before it comes back. A screen that doesn't know the message stays lit, all black. After a sleep, that external screen comes on for about 2 seconds: with it off, macOS would leave every screen black.
+- An Intel Mac keeps sending a signal to a screen that is off, so Moniturn puts an external one to sleep with a DDC/CI message over the video cable, and wakes it before it comes back. A screen that doesn't know the message stays lit, all black.
+- When an Intel Mac wakes, the screens that are off come on for a few seconds, then go off again: with one off, macOS would leave every screen black.
 - To find screens that stay off after a sleep, Moniturn reads SkyLight's display list and keeps only real displays. That list also holds the chip's empty display slots (vendor 0, model 0), which are never shown as screens.
 - It stores its settings and each screen's name in its own preferences (`com.zolfer.moniturn`).
 - Over the network it only reads `latest.json` from this repo's latest GitHub release, and downloads the DMG when you update.

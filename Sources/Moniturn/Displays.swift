@@ -695,9 +695,9 @@ final class Displays: NSObject {
         Task {
             try? await Task.sleep(for: .seconds(2))  // the screens come back online one by one
             screensChanged()
+            await relight()
             // Waking powers every screen up, the ones that are off here too.
             if off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { setPanelPower(on: false) }
-            await relight()
             keepAsleep()
         }
     }
@@ -710,10 +710,11 @@ final class Displays: NSObject {
         var ids = [CGDirectDisplayID](repeating: 0, count: 32), count: UInt32 = 0
         guard let displayList, displayList(UInt32(ids.count), &ids, &count) == .success else { return }
         // Not one unplugged by now: it can't come on, and would no longer be remembered as off.
-        relit.formUnion(off.intersection(ids.prefix(Int(count))).subtracting(airPlay.union(virtual)).filter { CGDisplayIsBuiltin($0) == 0 })
+        relit.formUnion(off.intersection(ids.prefix(Int(count))).subtracting(airPlay.union(virtual)))
         guard !relit.isEmpty, !asleep else { return }
         let mirror = mirroring
         apply(lit: Set(online()).subtracting(off).union(relit), mirror: mirror)
+        _ = await waitFor { self.off.isDisjoint(with: self.relit) }  // the built-in one's hidden screen goes first
         try? await Task.sleep(for: .seconds(2))
         if asleep { return }  // they go off after the next wake
         apply(lit: Set(online()).subtracting(off).subtracting(relit), mirror: mirror)
