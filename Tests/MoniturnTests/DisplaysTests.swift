@@ -73,6 +73,16 @@ import Testing
         == [[Change(id: 1, enable: false), Change(id: 3, mirrorOf: 2)]])
 }
 
+// 16 is OpenDisplay's: turned off and on like the others, never mirrored, not even as the main screen.
+@Test func virtualScreensAreNeverMirrored() {
+    #expect(passes(displays: [1, 2, 16], off: [], mirrors: [:], main: 1, lit: [1, 2], mirror: false, virtual: [16]) == [[Change(id: 16, enable: false)]])
+    #expect(passes(displays: [1, 2, 16], off: [16], mirrors: [:], main: 16, lit: [1, 2, 16], mirror: true, virtual: [16])
+        == [[Change(id: 16, enable: true)], [Change(id: 2, mirrorOf: 1)]])
+    // With one real screen left there is nothing to mirror.
+    #expect(passes(displays: [1, 2, 16], off: [], mirrors: [2: 1], main: 1, lit: [2, 16], mirror: true, virtual: [16])
+        == [[Change(id: 1, enable: false), Change(id: 2, mirrorOf: kCGNullDirectDisplay)]])
+}
+
 // A screen unplugged since the menu opened isn't configured.
 @Test func screensThatAreGoneAreLeftOut() {
     #expect(passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [1, 2, 9], mirror: false).isEmpty)
@@ -98,6 +108,7 @@ import Testing
     // Without SkyLight's call nothing can go off: all of them, or mirrored.
     #expect(pickerOptions(count: 2, canTurnOff: false) == [PickerOption(screens: [0, 1], mirror: false), PickerOption(screens: [0, 1], mirror: true)])
     #expect(pickerOptions(count: 1, canTurnOff: true) == [PickerOption(screens: [0], mirror: false)])
+    #expect(!pickerOptions(count: 2, canTurnOff: true, canMirror: false).contains { $0.mirror })  // one of them virtual
 }
 
 @Test func theHiddenScreenComesBeforeTheBuiltInGoesAndGoesBeforeItComesBack() {

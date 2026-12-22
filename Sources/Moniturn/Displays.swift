@@ -8,7 +8,8 @@ nonisolated struct Screen: Equatable {
     var name: String
     var x: CGFloat  // its left edge
     var lit: Bool
-    var locked = false  // another app's virtual screen: listed, never changed
+    var virtual = false  // drawn by another app: never mirrored or rotated
+    var locked = false  // a virtual screen that another one mirrors: listed, never changed
 }
 
 /// SkyLight lists one ID per display slot of the chip, plugged in or not. An empty slot has no vendor and no
@@ -86,17 +87,20 @@ nonisolated struct Change: Equatable {
 }
 
 /// The configurations that turn `lit` on and every other display off, mirrored to one of them when `mirror`.
-/// Screens that are off come back first, in a pass of their own.
+/// Screens that are off come back first, in a pass of their own. The `virtual` ones mirror nothing: the app that draws one
+/// couldn't capture it then.
 nonisolated func passes(displays: [CGDirectDisplayID], off: Set<CGDirectDisplayID>, mirrors: [CGDirectDisplayID: CGDirectDisplayID],
-                        main: CGDirectDisplayID, lit wanted: Set<CGDirectDisplayID>, mirror: Bool) -> [[Change]] {
+                        main: CGDirectDisplayID, lit wanted: Set<CGDirectDisplayID>, mirror: Bool,
+                        virtual: Set<CGDirectDisplayID> = []) -> [[Change]] {
     let lit = wanted.intersection(displays)
     var passes: [[Change]] = off.isEmpty ? [] : [off.sorted().map { Change(id: $0, enable: true) }]
-    let master = lit.contains(main) ? main : lit.min() ?? main
+    let mirrored = lit.subtracting(virtual)
+    let master = mirrored.contains(main) ? main : mirrored.min() ?? main
     let last = displays.sorted().compactMap { id -> Change? in
         let on = lit.contains(id)
-        let mirrorOf = mirror && on && lit.count > 1 && id != master ? master : kCGNullDirectDisplay
+        let mirrorOf = mirror && on && mirrored.count > 1 && id != master ? master : kCGNullDirectDisplay
         let change = Change(id: id, enable: on ? nil : false,
-                            mirrorOf: mirrors[id, default: kCGNullDirectDisplay] == mirrorOf ? nil : mirrorOf)
+                            mirrorOf: virtual.contains(id) || mirrors[id, default: kCGNullDirectDisplay] == mirrorOf ? nil : mirrorOf)
         return change.enable == nil && change.mirrorOf == nil ? nil : change
     }
     if !last.isEmpty { passes.append(last) }
@@ -164,9 +168,9 @@ private let infoDictionary: InfoDictionary? = {
 }()
 
 /// A display another app draws (OpenDisplay, BetterDisplay, a streaming or HiDPI dummy) has no connector, so no
-/// IODisplayLocation. It belongs to that app: turning it off here made it come back under a new ID, and a list of
-/// 4 screens for 3. Its vendor and model aren't 0, so isRealDisplay lets it through. An AirPlay screen has no connector
-/// either, but it's macOS's own: turned off, it keeps its ID and its stream, and comes back.
+/// IODisplayLocation. That app can take it away while it's off here: OpenDisplay 1.37 gives up after about 80 seconds
+/// without a picture, and its next screen has a new ID. Its vendor and model aren't 0, so isRealDisplay lets it through.
+/// An AirPlay screen has no connector either, but it's macOS's own: turned off, it keeps its ID and its stream.
 nonisolated func isVirtual(_ info: [String: Any]) -> Bool { info["IODisplayLocation"] == nil && !isAirPlay(info) }
 
 nonisolated func isAirPlay(_ info: [String: Any]) -> Bool { (info["kCGDisplayIsAirPlay"] as? NSNumber)?.boolValue ?? false }
@@ -203,7 +207,8 @@ final class Displays: NSObject {
 
     /// The screens this app turned off. They leave the online list, so they are remembered here.
     private var off = Set<CGDirectDisplayID>()
-    private var airPlay = Set<CGDirectDisplayID>()
+    /// Kept by ID, for the ones that are off.
+    private var airPlay = Set<CGDirectDisplayID>(), virtual = Set<CGDirectDisplayID>()
     private var blackout: Task<Void, Never>?
     private var frames: [CGDirectDisplayID: CGRect] = [:]
     private var asleep = false
@@ -350,22 +355,26 @@ final class Displays: NSObject {
         set { UserDefaults.standard.set(newValue, forKey: "names") }
     }
 
-    private func online(virtual: Bool = false) -> [CGDirectDisplayID] {
+    /// A virtual screen that another one mirrors is how its app drives that one (BetterDisplay's sharper text), so it's
+    /// locked: turned off, it would take the other's picture along.
+    private func online(locked: Bool = false) -> [CGDirectDisplayID] {
         var count: UInt32 = 0
         CGGetOnlineDisplayList(0, nil, &count)
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
         CGGetOnlineDisplayList(count, &ids, &count)
-        return ids.prefix(Int(count)).filter { $0 != anchor?.displayID && !isPlaceholder($0) && isVirtual($0) == virtual }
+        ids = ids.prefix(Int(count)).filter { $0 != anchor?.displayID && !isPlaceholder($0) }
+        let mirrored = Set(ids.map(CGDisplayMirrorsDisplay))
+        return ids.filter { (mirrored.contains($0) && isVirtual($0)) == locked }
     }
 
-    /// Only mirroring between screens listed here: a screen mirroring another app's virtual display is that app's.
+    /// Only mirroring between real screens: one that mirrors another app's virtual display is that app's.
     var mirroring: Bool {
-        let online = online()
-        return online.contains { online.contains(CGDisplayMirrorsDisplay($0)) }
+        let real = online().filter { !isVirtual($0) }
+        return real.contains { real.contains(CGDisplayMirrorsDisplay($0)) }
     }
 
     /// The screens that are on, and the ones that are off: turned off here, or plugged in and off after a sleep.
-    /// withLocked adds other apps' virtual screens, for the menu to list.
+    /// withLocked adds the locked virtual screens, for the menu to list.
     func screens(withLocked: Bool = false) -> [Screen] {
         let online = online()
         var names = self.names
@@ -377,20 +386,23 @@ final class Displays: NSObject {
         if names != self.names { self.names = names }
         var ids = [CGDirectDisplayID](repeating: 0, count: 32), count: UInt32 = 0
         airPlay.formUnion(online.filter { info($0).map(isAirPlay) ?? false })
+        virtual.formUnion(online.filter { isVirtual($0) })
         if let displayList, displayList(UInt32(ids.count), &ids, &count) == .success {
-            // AirPlay ended while its screen was off: macOS drops the ID, and there is no screen left to turn on.
-            off.subtract(airPlay.subtracting(ids.prefix(Int(count))))
+            // AirPlay ended, or the app took its virtual screen away, while it was off: macOS drops the ID, and there is
+            // no screen left to turn on.
+            off.subtract(airPlay.union(virtual).subtracting(ids.prefix(Int(count))))
             // A closed lid takes the built-in screen offline, and it isn't one to turn on.
             off.formUnion(ids.prefix(Int(count)).filter {
                 !online.contains($0) && CGDisplayIsBuiltin($0) == 0 && $0 != anchor?.displayID
                     && isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0)) && !isVirtual($0)
             })
         }
-        let locked: [CGDirectDisplayID] = withLocked ? self.online(virtual: true) : []
+        let locked: [CGDirectDisplayID] = withLocked ? self.online(locked: true) : []
         let shown: [CGDirectDisplayID] = Array(Set(online).union(off)) + locked
         let list = shown.map { id in
             Screen(id: id, name: names[String(id)] ?? "", x: frames[id]?.minX ?? .greatestFiniteMagnitude,
-                   lit: locked.contains(id) || online.contains(id) && !off.contains(id), locked: locked.contains(id))
+                   lit: locked.contains(id) || online.contains(id) && !off.contains(id),
+                   virtual: virtual.contains(id), locked: locked.contains(id))
         }.sorted { ($0.x, $0.id) < ($1.x, $1.id) }
         let named = list.enumerated().map { index, screen in
             var screen = screen
@@ -416,8 +428,12 @@ final class Displays: NSObject {
         let mirrors = Dictionary(uniqueKeysWithValues: online.map { id in
             (id, online.contains(CGDisplayMirrorsDisplay(id)) ? CGDisplayMirrorsDisplay(id) : kCGNullDirectDisplay)
         })
-        let steps = passes(displays: Array(all), off: off, mirrors: mirrors, main: CGMainDisplayID(), lit: lit, mirror: mirror)
-        let bringsBack = !off.isEmpty
+        // Off, and staying off: brought back for a moment like the others, a TV or a tablet would freeze on that picture.
+        let resting = off.subtracting(lit).intersection(airPlay.union(virtual))
+        let returning = off.subtracting(resting)
+        let steps = passes(displays: Array(all.subtracting(resting)), off: returning, mirrors: mirrors, main: CGMainDisplayID(), lit: lit,
+                           mirror: mirror, virtual: virtual)
+        let bringsBack = !returning.isEmpty
         let builtIn = all.first { CGDisplayIsBuiltin($0) != 0 }
         let dimming = builtIn.flatMap {
             brightnessChange(wasOn: online.contains($0) && !off.contains($0), isOn: lit.contains($0), saved: savedBrightness != nil)
@@ -431,7 +447,7 @@ final class Displays: NSObject {
         let master = others.contains(CGMainDisplayID()) ? CGMainDisplayID() : others.min()
         if step == .make, let master, makeAnchor(mirroring: master, then: { self.apply(lit: wanted, mirror: mirror) }) { return }
         if step == .dropFirst { return dropAnchor { self.apply(lit: wanted, mirror: mirror) } }
-        let streams = online.filter { !lit.contains($0) && info($0).map(isAirPlay) ?? false }
+        let streams = online.filter { !lit.contains($0) && airPlay.union(virtual).contains($0) }
         if !blackedOut, !streams.isEmpty {
             return blackOut(streams, pointerTo: lit.intersection(online).min()) { self.apply(lit: wanted, mirror: mirror, blackedOut: true) }
         }
@@ -441,7 +457,7 @@ final class Displays: NSObject {
         if let builtIn, lit.contains(builtIn) { setPanelPower(on: true) }
         for (index, pass) in steps.enumerated() {
             do {
-                try configure(pass)
+                try configure(pass, someStayOff: !resting.isEmpty)
             } catch {
                 // A screen unplugged while off fails the whole pass, like an empty slot: each comes back on its
                 // own instead, and one that can't is gone.
@@ -452,11 +468,11 @@ final class Displays: NSObject {
                     }
                     return failed(error)
                 }
-                for id in off { try? configure([Change(id: id, enable: true)]) }
-                off = []
+                for id in returning { try? configure([Change(id: id, enable: true)], someStayOff: !resting.isEmpty) }
+                off = resting
                 return apply(lit: lit, mirror: mirror, blackedOut: blackedOut)
             }
-            if index == 0, bringsBack { off = [] }
+            if index == 0, bringsBack { off = resting }
         }
         off = all.subtracting(lit)
         if dimming == .dim { setPanelPower(on: false) }
@@ -468,8 +484,8 @@ final class Displays: NSObject {
         log.notice("on: \(lit.sorted(), privacy: .public), off: \(self.off.sorted(), privacy: .public), mirror: \(mirror, privacy: .public)")
     }
 
-    /// Nothing tells a TV on AirPlay that its screen went off: it keeps showing the last picture it got. This makes that
-    /// picture black, then calls next.
+    /// Nothing tells a TV on AirPlay, or a tablet that shows a virtual screen, that its screen went off: it keeps showing
+    /// the last picture it got. This makes that picture black, then calls next.
     private func blackOut(_ ids: [CGDirectDisplayID], pointerTo other: CGDirectDisplayID?, then next: @escaping () -> Void) {
         blackout = Task {
             // A screen that mirrors another has no NSScreen to cover.
@@ -498,7 +514,7 @@ final class Displays: NSObject {
         }
     }
 
-    private func configure(_ changes: [Change]) throws {
+    private func configure(_ changes: [Change], someStayOff: Bool) throws {
         func check(_ error: CGError) throws {
             if error != .success { throw Refusal.code(error.rawValue) }
         }
@@ -517,7 +533,7 @@ final class Displays: NSObject {
             throw error
         }
         // App only while a screen is off: quitting Moniturn, or a crash, brings it back.
-        try check(CGCompleteDisplayConfiguration(config, changes.contains { $0.enable == false } ? .forAppOnly : .permanently))
+        try check(CGCompleteDisplayConfiguration(config, someStayOff || changes.contains { $0.enable == false } ? .forAppOnly : .permanently))
     }
 
     private func failed(_ error: Error) {

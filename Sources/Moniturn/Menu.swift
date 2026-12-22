@@ -41,7 +41,7 @@ extension AppDelegate {
         }
         action(tr("arrange"), #selector(arrangeScreens), enabled: listed.count > 1)
         menu.addItem(.separator())
-        action(tr("mirror"), #selector(toggleMirror), on: displays.mirroring, enabled: screens.count > 1)
+        action(tr("mirror"), #selector(toggleMirror), on: displays.mirroring, enabled: screens.filter { !$0.virtual }.count > 1)
         action(tr("all_on"), #selector(turnAllOn), enabled: lit < screens.count)
 
         let rotateKey = self.shortcut(for: .rotate)
