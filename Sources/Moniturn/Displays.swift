@@ -221,6 +221,10 @@ private func info(_ id: CGDirectDisplayID) -> [String: Any]? { infoDictionary?(i
 
 func isVirtual(_ id: CGDirectDisplayID) -> Bool { info(id).map(isVirtual) ?? false }
 
+private nonisolated func drain(_ services: io_iterator_t) {
+    while case let service = IOIteratorNext(services), service != IO_OBJECT_NULL { IOObjectRelease(service) }
+}
+
 /// The registry path of the port a screen is plugged into, for setScreenPower. nil for the built-in one, a screen with no
 /// connector, and on Apple silicon, which cuts the signal by itself.
 private func framebuffer(of id: CGDirectDisplayID) -> String? {
@@ -272,6 +276,7 @@ final class Displays: NSObject {
     /// Kept by ID, for the ones that are off.
     private var airPlay = Set<CGDirectDisplayID>(), virtual = Set<CGDirectDisplayID>()
     private var blackout: Task<Void, Never>?
+    private var keptAsleep: Task<Void, Never>?
     private var frames: [CGDirectDisplayID: CGRect] = [:]
     private var asleep = false
     /// The hidden screen kept while the built-in one is off (see makeAnchor), on Intel Macs, until making one fails.
@@ -295,6 +300,7 @@ final class Displays: NSObject {
             setBrightness(of: builtIn, brightnessChange(wasOn: true, isOn: true, saved: savedBrightness != nil))
         }
         wakeUp(Set(asleepAt.keys.compactMap(CGDirectDisplayID.init)))
+        watchCables()
     }
 
     /// The port of each screen put to sleep here, by ID: macOS may not find one by its ID while it's off. Kept in the
@@ -308,8 +314,41 @@ final class Displays: NSObject {
         for id in ids { asleepAt.removeValue(forKey: String(id)).map { setScreenPower(on: true, at: $0) } }
     }
 
-    private func putToSleep(_ ids: Set<CGDirectDisplayID>) {
-        for id in ids { asleepAt[String(id)].map { setScreenPower(on: false, at: $0) } }
+    private func putToSleep() {
+        // Another screen can be on the port by now, and in use.
+        let used = Set(online().filter { !off.contains($0) }.compactMap { framebuffer(of: $0) })
+        for id in off { asleepAt[String(id)].map { if !used.contains($0) { setScreenPower(on: false, at: $0) } } }
+    }
+
+    /// A signal that comes back wakes the screens put to sleep here: their cable went in again, or the Mac woke. It
+    /// reaches them seconds later, at no known time, so they are told more than once.
+    private func keepAsleep() {
+        keptAsleep?.cancel()
+        guard !asleepAt.isEmpty else { return }
+        keptAsleep = Task {
+            for wait in [1, 2, 3, 4] {
+                try? await Task.sleep(for: .seconds(wait))
+                if Task.isCancelled { return }
+                putToSleep()
+            }
+        }
+    }
+
+    /// The driver adds an IODisplayConnect each time a cable goes in, for a screen that is off here too.
+    private func watchCables() {
+        #if arch(x86_64)
+        let port = IONotificationPortCreate(kIOMainPortDefault)
+        IONotificationPortSetDispatchQueue(port, .main)
+        var plugged = io_iterator_t()
+        IOServiceAddMatchingNotification(port, kIOMatchedNotification, IOServiceMatching("IODisplayConnect"), { _, plugged in
+            drain(plugged)
+            MainActor.assumeIsolated {
+                log.notice("a screen was plugged in")
+                delegate.displays.keepAsleep()
+            }
+        }, nil, &plugged)
+        drain(plugged)  // the ones there already: it tells of no other until they are read
+        #endif
     }
 
     /// The built-in screen's brightness from before it went off here. Kept in the defaults: macOS brings the screen
@@ -557,7 +596,7 @@ final class Displays: NSObject {
         off = all.subtracting(lit)
         if dimming == .dim { setPanelPower(on: false) }
         if !ports.isEmpty { asleepAt.merge(ports) { $1 } }
-        putToSleep(off)
+        putToSleep()
         if step == .dropAfter {
             anchor = nil
             log.notice("built-in back after the last other screen went: hidden screen dropped")
@@ -656,7 +695,7 @@ final class Displays: NSObject {
             screensChanged()
             // Waking powers every screen up, the ones that are off here too.
             if off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { setPanelPower(on: false) }
-            putToSleep(off)
+            keepAsleep()
         }
     }
 
