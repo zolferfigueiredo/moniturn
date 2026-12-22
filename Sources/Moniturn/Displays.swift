@@ -565,7 +565,8 @@ final class Displays: NSObject {
         // Each comes back here once the hidden screen is there, or gone.
         let master = others.contains(CGMainDisplayID()) ? CGMainDisplayID() : others.min()
         if step == .make, let master, makeAnchor(mirroring: master, then: { self.apply(lit: wanted, mirror: mirror) }) { return }
-        if step == .dropFirst { return dropAnchor { self.apply(lit: wanted, mirror: mirror) } }
+        // Kept while the built-in is only on for a moment: every screen blinks as it goes, and again as it's made anew.
+        if step == .dropFirst, relit.isEmpty { return dropAnchor { self.apply(lit: wanted, mirror: mirror) } }
         let streams = online.filter { !lit.contains($0) && airPlay.union(virtual).contains($0) }
         if !blackedOut, !streams.isEmpty {
             return blackOut(streams, pointerTo: lit.intersection(online).min()) { self.apply(lit: wanted, mirror: mirror, blackedOut: true) }
@@ -714,11 +715,12 @@ final class Displays: NSObject {
         guard !relit.isEmpty, !asleep else { return }
         let mirror = mirroring
         apply(lit: Set(online()).subtracting(off).union(relit), mirror: mirror)
-        _ = await waitFor { self.off.isDisjoint(with: self.relit) }  // the built-in one's hidden screen goes first
         try? await Task.sleep(for: .seconds(2))
         if asleep { return }  // they go off after the next wake
         apply(lit: Set(online()).subtracting(off).subtracting(relit), mirror: mirror)
         relit = []
+        // The built-in stays on if the last other screen was unplugged meanwhile.
+        if !off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { dropAnchor {} }
         #endif
     }
 
