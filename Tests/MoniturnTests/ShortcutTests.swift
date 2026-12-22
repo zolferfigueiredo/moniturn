@@ -9,5 +9,5 @@ import Testing
     let right = Shortcut(keyCode: UInt16(kVK_RightArrow), modifiers: flags, key: "\u{1D}")
     #expect(right.label == "⌃⌥⇧→" && right.keyEquivalent == "\u{F703}")
     #expect(Shortcut(keyCode: UInt16(kVK_F5), modifiers: flags, key: "\u{10}").label == "⌃⌥⇧F5")
-    #expect(Shortcut.standard.label == "⌥⌘P" && Shortcut.standard.keyEquivalent == "p")
+    #expect(Shortcut.standard.label == "⌃⌥⌘P" && Shortcut.standard.keyEquivalent == "p")
 }

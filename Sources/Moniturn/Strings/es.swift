@@ -6,6 +6,7 @@ extension Strings {
         "all_on": "Encender todas las pantallas",
         "app": "App",
         "applications_only": "Moniturn solo se actualiza cuando se ejecuta desde la carpeta Aplicaciones.",
+        "arrange": "Organizar pantallas…",
         "auto": "Buscar automáticamente",
         "available": "Moniturn {version} está disponible",
         "by": "Hecho por",

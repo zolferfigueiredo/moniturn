@@ -6,6 +6,7 @@ extension Strings {
         "all_on": "Ligar todas as telas",
         "app": "App",
         "applications_only": "O Moniturn só se atualiza quando é executado da pasta Aplicativos.",
+        "arrange": "Organizar telas…",
         "auto": "Verificar automaticamente",
         "available": "Moniturn {version} está disponível",
         "by": "Feito por",

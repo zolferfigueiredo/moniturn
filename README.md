@@ -8,7 +8,7 @@
 
 <p align="center">
   Turn your Mac's screens off and on, or mirror them, from the menu bar.<br>
-  No cable to pull: press ⌥⌘P and pick.
+  No cable to pull: press ⌃⌥⌘P and pick.
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 1. Download `Moniturn-<version>.dmg` from the [latest release](https://github.com/zolferfigueiredo/moniturn/releases/latest).
 2. Open it and drag **Moniturn** to **Applications**. It is signed and notarized, so macOS asks once before the first launch.
-3. Open Moniturn. Its icon shows in the menu bar, and ⌥⌘P opens the screen picker.
+3. Open Moniturn. Its icon shows in the menu bar, and ⌃⌥⌘P opens the screen picker.
 
 With Homebrew:
 
@@ -44,8 +44,8 @@ You need macOS 14 or later. Keep Moniturn in Applications: **Launch at login** a
 ## Features
 
 - **Turns a screen off without unplugging it.** The screen goes dark and your windows move to the screens left on.
-- **A picker on ⌥⌘P.** Every set of screens to keep on, then **Mirror All Screens**, with a big number on each screen so you know which is which. Press the shortcut again to move down the list, and let go to apply it, like Cmd+Tab. Arrows, Return and Escape work too.
-- **The menu bar menu.** Each screen by its name, with a checkmark while it is on: click it to turn it off or on. Turning off the only screen on turns another one on instead. **Mirror screens** and **Turn all screens on** sit below.
+- **A picker on ⌃⌥⌘P.** Every set of screens to keep on, then **Mirror All Screens**, with a big number on each screen so you know which is which. Press the shortcut again to move down the list, and let go to apply it, like Cmd+Tab. Arrows, Return and Escape work too.
+- **The menu bar menu.** Each screen by its name, with a checkmark while it is on: click it to turn it off or on. Turning off the only screen on turns another one on instead. **Arrange screens…** under them opens Displays in System Settings to drag them into place. **Mirror screens** and **Turn all screens on** sit below.
 - **Screens are named, not numbered.** Two screens of one model get "(left)" and "(right)".
 - **Safe to quit.** Quitting Moniturn, or a crash, turns every screen back on. So does unplugging the last screen that was on.
 - **Rotates screens.** **Rotate** in the menu turns a screen to the next angle (0°, 90°, 180°, 270°), or straight to one. A shortcut you record in **Settings** turns the screen under the pointer to its next angle.
@@ -58,7 +58,7 @@ You need macOS 14 or later. Keep Moniturn in Applications: **Launch at login** a
 
 | Shortcut | What it does |
 |---|---|
-| ⌥⌘P | Opens the screen picker, or moves down it while it is open |
+| ⌃⌥⌘P | Opens the screen picker, or moves down it while it is open |
 | ↑ ↓ | Moves through the picker |
 | Return | Applies the setup picked |
 | Escape | Closes the picker without a change |

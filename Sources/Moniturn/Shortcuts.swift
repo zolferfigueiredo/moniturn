@@ -8,7 +8,7 @@ nonisolated struct Shortcut: Codable, Equatable {
     var modifiers: UInt
     var key: String
 
-    static let standard = Shortcut(keyCode: UInt16(kVK_ANSI_P), modifiers: NSEvent.ModifierFlags([.command, .option]).rawValue, key: "p")
+    static let standard = Shortcut(keyCode: UInt16(kVK_ANSI_P), modifiers: NSEvent.ModifierFlags([.control, .option, .command]).rawValue, key: "p")
 
     var flags: NSEvent.ModifierFlags { NSEvent.ModifierFlags(rawValue: modifiers) }
 

@@ -6,6 +6,7 @@ extension Strings {
         "all_on": "Accendi tutti gli schermi",
         "app": "App",
         "applications_only": "Moniturn si aggiorna da solo soltanto se viene eseguito dalla cartella Applicazioni.",
+        "arrange": "Disponi schermi…",
         "auto": "Cerca automaticamente",
         "available": "Moniturn {version} è disponibile",
         "by": "Creato da",
