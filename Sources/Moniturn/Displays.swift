@@ -281,6 +281,8 @@ final class Displays: NSObject {
     private var asleep = false
     /// Off here, and on for a moment while an Intel Mac wakes (see relight).
     private var relit = Set<CGDirectDisplayID>()
+    /// Every screen is black while this is held (see fadeOut).
+    private var fade: CGDisplayFadeReservationToken = 0
     /// The hidden screen kept while the built-in one is off (see makeAnchor), on Intel Macs, until making one fails.
     private var anchor: VirtualScreen?
     #if arch(x86_64)
@@ -458,6 +460,21 @@ final class Displays: NSObject {
         return done()
     }
 
+    /// macOS blinks every screen once per change, and the built-in going off takes 3: the hidden screen joins, mirrors
+    /// another, then the built-in goes. Kept black over all of them, for 10 seconds at most, that's one blink. Joined
+    /// into fewer changes, macOS ignored the mirroring, and the hidden screen became a desktop of its own.
+    private func fadeOut() {
+        guard CGAcquireDisplayFadeReservation(10, &fade) == .success else { return }
+        CGDisplayFade(fade, 0.25, 0, 1, 0, 0, 0, 1)
+    }
+
+    private func fadeIn() {
+        guard fade != 0 else { return }
+        CGDisplayFade(fade, 0.25, 1, 0, 0, 0, 0, 0)
+        CGReleaseDisplayFadeReservation(fade)
+        fade = 0
+    }
+
     private func dropAnchor(then next: @escaping () -> Void) {
         guard let id = anchor?.displayID else { return next() }
         anchor = nil
@@ -564,7 +581,14 @@ final class Displays: NSObject {
         }
         // Each comes back here once the hidden screen is there, or gone.
         let master = others.contains(CGMainDisplayID()) ? CGMainDisplayID() : others.min()
-        if step == .make, let master, makeAnchor(mirroring: master, then: { self.apply(lit: wanted, mirror: mirror) }) { return }
+        if step == .make, let master {
+            fadeOut()
+            if makeAnchor(mirroring: master, then: {
+                self.apply(lit: wanted, mirror: mirror)
+                self.fadeIn()
+            }) { return }
+            fadeIn()
+        }
         // Kept while the built-in is only on for a moment: every screen blinks as it goes, and again as it's made anew.
         if step == .dropFirst, relit.isEmpty { return dropAnchor { self.apply(lit: wanted, mirror: mirror) } }
         let streams = online.filter { !lit.contains($0) && airPlay.union(virtual).contains($0) }
@@ -661,6 +685,7 @@ final class Displays: NSObject {
     }
 
     private func failed(_ error: Error) {
+        fadeIn()  // the alert would wait behind it
         log.error("display change: \(String(describing: error), privacy: .public)")
         let info = switch error as? Refusal {
         case .unavailable: tr("off_unavailable")
