@@ -16,6 +16,14 @@ import Testing
     #expect(!isRealDisplay(vendor: 0xFFFF_FFFF, model: 0xFFFF_FFFF))
 }
 
+@Test func theBuiltInGoesDarkAsItGoesOffAndGetsItsBrightnessBack() {
+    #expect(brightnessChange(wasOn: true, isOn: false, saved: false) == .dim)
+    #expect(brightnessChange(wasOn: false, isOn: true, saved: true) == .restore)
+    #expect(brightnessChange(wasOn: true, isOn: true, saved: true) == .restore)  // left at 0 by a crash
+    #expect(brightnessChange(wasOn: true, isOn: true, saved: false) == nil)
+    #expect(brightnessChange(wasOn: false, isOn: false, saved: true) == nil)
+}
+
 @Test func screensOfOneModelAreToldApart() {
     let built = Screen(id: 1, name: "Built-in Retina Display", x: 0, lit: true)
     let dells = [Screen(id: 3, name: "DELL U2723QE", x: 3840, lit: true), Screen(id: 2, name: "DELL U2723QE", x: 1710, lit: false)]

@@ -1,4 +1,5 @@
 import AppKit
+import IOKit.graphics
 
 /// A screen as the menu lists it.
 nonisolated struct Screen: Equatable {
@@ -42,6 +43,15 @@ nonisolated func keepingOneOn(_ wanted: Set<CGDirectDisplayID>, displays: Set<CG
     guard lit.isEmpty else { return lit }
     let other = off.intersection(displays).min() ?? (displays.contains(main) ? main : displays.min())
     return other.map { [$0] } ?? []
+}
+
+nonisolated enum BrightnessChange: Equatable { case dim, restore }
+
+/// The built-in screen's brightness goes to 0 as it goes off here, and back once it's on: so does a level left saved
+/// by a quit or a crash while it was off.
+nonisolated func brightnessChange(wasOn: Bool, isOn: Bool, saved: Bool) -> BrightnessChange? {
+    if wasOn, !isOn { return .dim }
+    return isOn && saved ? .restore : nil
 }
 
 /// 0, 90, 180, 270, then 0 again.
@@ -89,6 +99,43 @@ private func skyLight<Function>(_ names: String...) -> Function? {
 private let setEnabled: SetEnabled? = skyLight("SLSConfigureDisplayEnabled", "CGSConfigureDisplayEnabled")
 private let displayList: GetList? = skyLight("SLSGetDisplayList", "CGSGetDisplayList")
 
+private typealias GetBrightness = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
+private typealias SetBrightness = @convention(c) (CGDirectDisplayID, Float) -> Int32
+
+/// An Intel Mac's built-in screen turned off here goes black with its backlight still lit (a 2015 MacBook Pro on
+/// macOS 15): a brightness of 0 puts that out too, as Apple silicon does on its own.
+private let brightness: (get: GetBrightness, set: SetBrightness)? = {
+    #if arch(x86_64)
+    _ = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
+    guard let get: GetBrightness = skyLight("DisplayServicesGetBrightness"),
+          let set: SetBrightness = skyLight("DisplayServicesSetBrightness") else { return nil }
+    return (get, set)
+    #else
+    return nil
+    #endif
+}()
+
+/// The built-in panel's power, set through its driver. An Intel Mac's driver blanks a built-in screen turned off here
+/// but leaves its panel powered: lit, at times with a red line down it. 0 powers the panel down, as display sleep
+/// does; 2 is on.
+private func setPanelPower(on: Bool) {
+    #if arch(x86_64)
+    let panel = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleBacklightDisplay"))
+    guard panel != IO_OBJECT_NULL else { return }
+    defer { IOObjectRelease(panel) }
+    func read(_ key: String) -> Int32 {
+        var value: Int32 = -1, low: Int32 = 0, high: Int32 = 0
+        IODisplayGetIntegerRangeParameter(panel, 0, key as CFString, &value, &low, &high)
+        return value
+    }
+    let was = read("dsyp"), wanted: Int32 = on ? 2 : 0
+    guard was != wanted else { return }
+    let result = IODisplaySetIntegerParameter(panel, 0, "dsyp" as CFString, wanted)
+    IODisplayCommitParameters(panel, 0)
+    log.notice("panel power \(was, privacy: .public) to \(wanted, privacy: .public): \(result, privacy: .public), backlight \(read("bklt"), privacy: .public)")
+    #endif
+}
+
 private typealias InfoDictionary = @convention(c) (CGDirectDisplayID) -> Unmanaged<CFDictionary>?
 private let infoDictionary: InfoDictionary? = {
     _ = dlopen("/System/Library/Frameworks/CoreDisplay.framework/CoreDisplay", RTLD_LAZY)
@@ -131,6 +178,42 @@ final class Displays: NSObject {
         workspace.addObserver(self, selector: #selector(wake), name: NSWorkspace.screensDidWakeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        // A quit or crash while the built-in screen was off here: macOS turned it back on, but not its panel or brightness.
+        if let builtIn = online().first(where: { CGDisplayIsBuiltin($0) != 0 }) {
+            setPanelPower(on: true)
+            setBrightness(of: builtIn, brightnessChange(wasOn: true, isOn: true, saved: savedBrightness != nil))
+        }
+    }
+
+    /// The built-in screen's brightness from before it went off here. Kept in the defaults: macOS brings the screen
+    /// back by itself after a crash, but not its brightness, so the next launch does.
+    private var savedBrightness: Float? {
+        get { (UserDefaults.standard.object(forKey: "builtInBrightness") as? NSNumber)?.floatValue }
+        set { UserDefaults.standard.set(newValue, forKey: "builtInBrightness") }
+    }
+
+    private func setBrightness(of id: CGDirectDisplayID, _ change: BrightnessChange?) {
+        guard let brightness, let change else { return }
+        switch change {
+        case .dim:
+            // A level already saved is the one from before: dimmed twice (a retry, a restore that failed), the
+            // second would save the 0.
+            var level: Float = 0
+            if savedBrightness == nil {
+                guard brightness.get(id, &level) == 0 else { return }
+                savedBrightness = level
+            }
+            _ = brightness.set(id, 0)
+        case .restore:
+            guard let level = savedBrightness, brightness.set(id, level) == 0 else { return }
+            savedBrightness = nil
+        }
+    }
+
+    /// Before quitting: macOS would turn the screens back on by itself, but the built-in one would stay at 0.
+    func turnAllOn() {
+        guard !off.isEmpty else { return }
+        apply(lit: Set(online()).union(off), mirror: mirroring)
     }
 
     /// Kept by display ID, so a screen that is off, or mirrored, keeps the name it had while it showed.
@@ -203,13 +286,24 @@ final class Displays: NSObject {
         })
         let steps = passes(displays: Array(all), off: off, mirrors: mirrors, main: CGMainDisplayID(), lit: lit, mirror: mirror)
         let bringsBack = !off.isEmpty
+        let builtIn = all.first { CGDisplayIsBuiltin($0) != 0 }
+        let dimming = builtIn.flatMap {
+            brightnessChange(wasOn: online.contains($0) && !off.contains($0), isOn: lit.contains($0), saved: savedBrightness != nil)
+        }
+        // Before it goes off, while macOS still takes its ID: the screen goes dark at once, not seconds later.
+        if let builtIn, dimming == .dim { setBrightness(of: builtIn, .dim) }
+        // Powered before it comes on, for macOS to bring it up into a panel that is on.
+        if let builtIn, lit.contains(builtIn) { setPanelPower(on: true) }
         for (index, pass) in steps.enumerated() {
             do {
                 try configure(pass)
             } catch {
                 // A screen unplugged while off fails the whole pass, like an empty slot: each comes back on its
                 // own instead, and one that can't is gone.
-                guard index == 0, bringsBack else { return failed(error) }
+                guard index == 0, bringsBack else {
+                    if let builtIn, dimming == .dim { setBrightness(of: builtIn, .restore) }
+                    return failed(error)
+                }
                 for id in off { try? configure([Change(id: id, enable: true)]) }
                 off = []
                 return apply(lit: lit, mirror: mirror)
@@ -217,6 +311,8 @@ final class Displays: NSObject {
             if index == 0, bringsBack { off = [] }
         }
         off = all.subtracting(lit)
+        if dimming == .dim { setPanelPower(on: false) }
+        if let builtIn, dimming == .restore { setBrightness(of: builtIn, .restore) }
         log.notice("on: \(lit.sorted(), privacy: .public), off: \(self.off.sorted(), privacy: .public), mirror: \(mirror, privacy: .public)")
     }
 
@@ -278,6 +374,8 @@ final class Displays: NSObject {
         Task {
             try? await Task.sleep(for: .seconds(2))  // the screens come back online one by one
             screensChanged()
+            // Waking powers every panel up, the built-in one too while it's off here.
+            if off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { setPanelPower(on: false) }
         }
     }
 
