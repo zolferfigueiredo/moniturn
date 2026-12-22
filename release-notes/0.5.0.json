@@ -1,0 +1,16 @@
+{
+  "version": "0.5.0",
+  "date": "2026-12-22",
+  "de": ["Virtuelle Bildschirme, etwa von OpenDisplay, lassen sich jetzt ebenfalls aus- und einschalten."],
+  "en": ["Virtual screens, like OpenDisplay's, can now be turned off and on too."],
+  "es": ["Las pantallas virtuales, como la de OpenDisplay, ahora también se pueden apagar y encender."],
+  "fr": ["Les écrans virtuels, comme celui d’OpenDisplay, peuvent désormais aussi être éteints et rallumés."],
+  "it": ["Ora si possono spegnere e riaccendere anche gli schermi virtuali, come quello di OpenDisplay."],
+  "ja": ["OpenDisplay などの仮想画面も、オフ、オンにできるようになりました。"],
+  "ko": ["이제 OpenDisplay 같은 가상 화면도 끄고 켤 수 있습니다."],
+  "pl": ["Ekrany wirtualne, na przykład z OpenDisplay, można teraz także wyłączać i włączać."],
+  "pt": ["Telas virtuais, como a do OpenDisplay, agora também podem ser desligadas e ligadas."],
+  "ru": ["Виртуальные экраны, например от OpenDisplay, теперь тоже можно выключать и включать."],
+  "uk": ["Віртуальні екрани, наприклад від OpenDisplay, тепер теж можна вимикати й вмикати."],
+  "zh": ["虚拟屏幕（例如 OpenDisplay 的屏幕）现在也可以关闭和打开。"]
+}

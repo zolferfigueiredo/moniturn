@@ -9,7 +9,7 @@ nonisolated struct PickerOption: Equatable {
 
 /// Every set of screens to keep on, fewest first, then all of them mirrored.
 // ponytail: every subset, so 5 screens give 32 rows; trim to singles plus all if anyone has that many.
-nonisolated func pickerOptions(count: Int, canTurnOff: Bool) -> [PickerOption] {
+nonisolated func pickerOptions(count: Int, canTurnOff: Bool, canMirror: Bool = true) -> [PickerOption] {
     let all = Array(0..<count)
     var subsets: [[Int]] = [all]
     if canTurnOff {
@@ -17,7 +17,7 @@ nonisolated func pickerOptions(count: Int, canTurnOff: Bool) -> [PickerOption] {
         subsets.sort { (a: [Int], b: [Int]) -> Bool in a.count != b.count ? a.count < b.count : a.lexicographicallyPrecedes(b) }
     }
     var options = subsets.map { PickerOption(screens: $0, mirror: false) }
-    if count > 1 { options.append(PickerOption(screens: all, mirror: true)) }
+    if count > 1, canMirror { options.append(PickerOption(screens: all, mirror: true)) }
     return options
 }
 
@@ -43,9 +43,10 @@ final class ScreenPicker {
         let displays = delegate.displays, screens = displays.screens(), ids = screens.map(\.id)
         // No screen to list, so nothing to pick, and pressing the shortcut again divided by no rows.
         guard !screens.isEmpty else { return }
-        let options = pickerOptions(count: screens.count, canTurnOff: Displays.canTurnOff)
+        let real = screens.indices.filter { !screens[$0].virtual }
+        let options = pickerOptions(count: screens.count, canTurnOff: Displays.canTurnOff, canMirror: real.count > 1)
         let current = PickerOption(screens: screens.indices.filter { screens[$0].lit }, mirror: displays.mirroring)
-        let rows = options.map { (title: pickerTitle($0), subtitle: $0.screens.map { screens[$0].name }.joined(separator: ", ")) }
+        let rows = options.map { (title: pickerTitle($0), subtitle: ($0.mirror ? real : $0.screens).map { screens[$0].name }.joined(separator: ", ")) }
         let panel = PickerPanel(rows: rows, selected: options.firstIndex(of: current) ?? 0, screen: screen,
                                 onChoose: { [weak self] index in
                                     self?.close()
