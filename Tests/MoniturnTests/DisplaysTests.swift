@@ -23,6 +23,13 @@ import Testing
     #expect(!isPlaceholder(CGMainDisplayID()))
 }
 
+// What CoreDisplay says of a Dell on a cable, a TV on AirPlay and OpenDisplay's screen on an M4 MacBook Air.
+@Test func onlyOtherAppsScreensAreVirtual() {
+    #expect(!isVirtual(["IODisplayLocation": "IOService:/AppleARMPE/arm-io", "kCGDisplayIsAirPlay": 0, "kCGDisplayIsVirtualDevice": 0]))
+    #expect(!isVirtual(["kCGDisplayIsAirPlay": 1, "kCGDisplayIsVirtualDevice": 1]))
+    #expect(isVirtual(["kCGDisplayIsAirPlay": 0, "kCGDisplayIsVirtualDevice": 1]))
+}
+
 @Test func theBuiltInGoesDarkAsItGoesOffAndGetsItsBrightnessBack() {
     #expect(brightnessChange(wasOn: true, isOn: false, saved: false) == .dim)
     #expect(brightnessChange(wasOn: false, isOn: true, saved: true) == .restore)

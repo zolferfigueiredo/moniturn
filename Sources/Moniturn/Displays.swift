@@ -157,11 +157,15 @@ private let infoDictionary: InfoDictionary? = {
 
 /// A display another app draws (OpenDisplay, BetterDisplay, a streaming or HiDPI dummy) has no connector, so no
 /// IODisplayLocation. It belongs to that app: turning it off here made it come back under a new ID, and a list of
-/// 4 screens for 3. Its vendor and model aren't 0, so isRealDisplay lets it through.
-func isVirtual(_ id: CGDirectDisplayID) -> Bool {
-    guard let info = infoDictionary?(id)?.takeRetainedValue() as? [String: Any] else { return false }
-    return info["IODisplayLocation"] == nil
-}
+/// 4 screens for 3. Its vendor and model aren't 0, so isRealDisplay lets it through. An AirPlay screen has no connector
+/// either, but it's macOS's own: turned off, it keeps its ID and its stream, and comes back.
+nonisolated func isVirtual(_ info: [String: Any]) -> Bool { info["IODisplayLocation"] == nil && !isAirPlay(info) }
+
+nonisolated func isAirPlay(_ info: [String: Any]) -> Bool { (info["kCGDisplayIsAirPlay"] as? NSNumber)?.boolValue ?? false }
+
+private func info(_ id: CGDirectDisplayID) -> [String: Any]? { infoDictionary?(id)?.takeRetainedValue() as? [String: Any] }
+
+func isVirtual(_ id: CGDirectDisplayID) -> Bool { info(id).map(isVirtual) ?? false }
 
 /// What an Intel Mac keeps online once the last screen in use is unplugged: that screen under a new ID, with no picture
 /// and nothing CoreDisplay knows about it. Counted as a screen in use, it kept the screens turned off here from coming
@@ -191,6 +195,7 @@ final class Displays: NSObject {
 
     /// The screens this app turned off. They leave the online list, so they are remembered here.
     private var off = Set<CGDirectDisplayID>()
+    private var airPlay = Set<CGDirectDisplayID>()
     private var frames: [CGDirectDisplayID: CGRect] = [:]
     private var asleep = false
     /// The hidden screen kept while the built-in one is off (see makeAnchor), on Intel Macs, until making one fails.
@@ -362,7 +367,10 @@ final class Displays: NSObject {
         }
         if names != self.names { self.names = names }
         var ids = [CGDirectDisplayID](repeating: 0, count: 32), count: UInt32 = 0
+        airPlay.formUnion(online.filter { info($0).map(isAirPlay) ?? false })
         if let displayList, displayList(UInt32(ids.count), &ids, &count) == .success {
+            // AirPlay ended while its screen was off: macOS drops the ID, and there is no screen left to turn on.
+            off.subtract(airPlay.subtracting(ids.prefix(Int(count))))
             // A closed lid takes the built-in screen offline, and it isn't one to turn on.
             off.formUnion(ids.prefix(Int(count)).filter {
                 !online.contains($0) && CGDisplayIsBuiltin($0) == 0 && $0 != anchor?.displayID

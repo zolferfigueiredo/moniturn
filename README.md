@@ -43,7 +43,7 @@ You need macOS 14 or later. Keep Moniturn in Applications: **Launch at login** a
 
 ## Features
 
-- **Turns a screen off without unplugging it.** The screen goes dark and your windows move to the screens left on.
+- **Turns a screen off without unplugging it.** The screen goes dark and your windows move to the screens left on. It works for a TV on AirPlay too.
 - **A picker on ⌃⌥⌘P.** Every set of screens to keep on, then **Mirror All Screens**, with a big number on each screen so you know which is which. Press the shortcut again to move down the list, and let go to apply it, like Cmd+Tab. Arrows, Return and Escape work too.
 - **The menu bar menu.** Each screen by its name, with a checkmark while it is on: click it to turn it off or on. Turning off the only screen on turns another one on instead. **Arrange screens…** under them opens Displays in System Settings to drag them into place. **Mirror screens** and **Turn all screens on** sit below.
 - **Screens are named, not numbered.** Two screens of one model get "(left)" and "(right)".
