@@ -6,7 +6,7 @@ import VirtualScreens
 nonisolated struct Screen: Equatable {
     let id: CGDirectDisplayID
     var name: String
-    var x: CGFloat  // its left edge: the menu goes left to right
+    var x: CGFloat  // its left edge
     var lit: Bool
     var locked = false  // another app's virtual screen: listed, never changed
 }
@@ -18,6 +18,14 @@ nonisolated struct Screen: Equatable {
 nonisolated func isRealDisplay(vendor: UInt32, model: UInt32) -> Bool {
     let none: Set<UInt32> = [0, .max]
     return !none.contains(vendor) || !none.contains(model)
+}
+
+/// By name, and left to right within one model.
+nonisolated func alphabetical(_ screens: [Screen]) -> [Screen] {
+    screens.sorted {
+        let order = $0.name.localizedStandardCompare($1.name)
+        return order == .orderedSame ? ($0.x, $0.id) < ($1.x, $1.id) : order == .orderedAscending
+    }
 }
 
 /// Screens of one model are told apart left to right: two by side, more by number.
@@ -157,11 +165,15 @@ private let infoDictionary: InfoDictionary? = {
 
 /// A display another app draws (OpenDisplay, BetterDisplay, a streaming or HiDPI dummy) has no connector, so no
 /// IODisplayLocation. It belongs to that app: turning it off here made it come back under a new ID, and a list of
-/// 4 screens for 3. Its vendor and model aren't 0, so isRealDisplay lets it through.
-func isVirtual(_ id: CGDirectDisplayID) -> Bool {
-    guard let info = infoDictionary?(id)?.takeRetainedValue() as? [String: Any] else { return false }
-    return info["IODisplayLocation"] == nil
-}
+/// 4 screens for 3. Its vendor and model aren't 0, so isRealDisplay lets it through. An AirPlay screen has no connector
+/// either, but it's macOS's own: turned off, it keeps its ID and its stream, and comes back.
+nonisolated func isVirtual(_ info: [String: Any]) -> Bool { info["IODisplayLocation"] == nil && !isAirPlay(info) }
+
+nonisolated func isAirPlay(_ info: [String: Any]) -> Bool { (info["kCGDisplayIsAirPlay"] as? NSNumber)?.boolValue ?? false }
+
+private func info(_ id: CGDirectDisplayID) -> [String: Any]? { infoDictionary?(id)?.takeRetainedValue() as? [String: Any] }
+
+func isVirtual(_ id: CGDirectDisplayID) -> Bool { info(id).map(isVirtual) ?? false }
 
 /// What an Intel Mac keeps online once the last screen in use is unplugged: that screen under a new ID, with no picture
 /// and nothing CoreDisplay knows about it. Counted as a screen in use, it kept the screens turned off here from coming
@@ -191,6 +203,8 @@ final class Displays: NSObject {
 
     /// The screens this app turned off. They leave the online list, so they are remembered here.
     private var off = Set<CGDirectDisplayID>()
+    private var airPlay = Set<CGDirectDisplayID>()
+    private var blackout: Task<Void, Never>?
     private var frames: [CGDirectDisplayID: CGRect] = [:]
     private var asleep = false
     /// The hidden screen kept while the built-in one is off (see makeAnchor), on Intel Macs, until making one fails.
@@ -362,7 +376,10 @@ final class Displays: NSObject {
         }
         if names != self.names { self.names = names }
         var ids = [CGDirectDisplayID](repeating: 0, count: 32), count: UInt32 = 0
+        airPlay.formUnion(online.filter { info($0).map(isAirPlay) ?? false })
         if let displayList, displayList(UInt32(ids.count), &ids, &count) == .success {
+            // AirPlay ended while its screen was off: macOS drops the ID, and there is no screen left to turn on.
+            off.subtract(airPlay.subtracting(ids.prefix(Int(count))))
             // A closed lid takes the built-in screen offline, and it isn't one to turn on.
             off.formUnion(ids.prefix(Int(count)).filter {
                 !online.contains($0) && CGDisplayIsBuiltin($0) == 0 && $0 != anchor?.displayID
@@ -381,7 +398,7 @@ final class Displays: NSObject {
             return screen
         }
         let labels = labels(named)
-        return named.map { screen in
+        return alphabetical(named).map { screen in
             var screen = screen
             screen.name = labels[screen.id] ?? screen.name
             return screen
@@ -390,7 +407,8 @@ final class Displays: NSObject {
 
     /// Turns the screens in `lit` on and the rest off, mirrored when `mirror`, and says why when macOS refuses.
     /// Every change goes through here, so none of them leaves every screen off.
-    func apply(lit wanted: Set<CGDirectDisplayID>, mirror: Bool) {
+    func apply(lit wanted: Set<CGDirectDisplayID>, mirror: Bool, blackedOut: Bool = false) {
+        if !blackedOut { blackout?.cancel() }  // a newer choice wins over one still waiting
         let online = online(), all = Set(online).union(off)
         let lit = keepingOneOn(wanted, displays: all, off: off, main: CGMainDisplayID())
         guard lit != all.subtracting(off) || mirror != mirroring else { return }
@@ -413,6 +431,10 @@ final class Displays: NSObject {
         let master = others.contains(CGMainDisplayID()) ? CGMainDisplayID() : others.min()
         if step == .make, let master, makeAnchor(mirroring: master, then: { self.apply(lit: wanted, mirror: mirror) }) { return }
         if step == .dropFirst { return dropAnchor { self.apply(lit: wanted, mirror: mirror) } }
+        let streams = online.filter { !lit.contains($0) && info($0).map(isAirPlay) ?? false }
+        if !blackedOut, !streams.isEmpty {
+            return blackOut(streams, pointerTo: lit.intersection(online).min()) { self.apply(lit: wanted, mirror: mirror, blackedOut: true) }
+        }
         // Before it goes off, while macOS still takes its ID: the screen goes dark at once, not seconds later.
         if let builtIn, dimming == .dim { setBrightness(of: builtIn, .dim) }
         // Powered before it comes on, for macOS to bring it up into a panel that is on.
@@ -432,7 +454,7 @@ final class Displays: NSObject {
                 }
                 for id in off { try? configure([Change(id: id, enable: true)]) }
                 off = []
-                return apply(lit: lit, mirror: mirror)
+                return apply(lit: lit, mirror: mirror, blackedOut: blackedOut)
             }
             if index == 0, bringsBack { off = [] }
         }
@@ -444,6 +466,36 @@ final class Displays: NSObject {
         }
         if let builtIn, dimming == .restore { setBrightness(of: builtIn, .restore) }
         log.notice("on: \(lit.sorted(), privacy: .public), off: \(self.off.sorted(), privacy: .public), mirror: \(mirror, privacy: .public)")
+    }
+
+    /// Nothing tells a TV on AirPlay that its screen went off: it keeps showing the last picture it got. This makes that
+    /// picture black, then calls next.
+    private func blackOut(_ ids: [CGDirectDisplayID], pointerTo other: CGDirectDisplayID?, then next: @escaping () -> Void) {
+        blackout = Task {
+            // A screen that mirrors another has no NSScreen to cover.
+            for id in ids where CGDisplayMirrorsDisplay(id) != kCGNullDirectDisplay {
+                _ = configure { CGConfigureDisplayMirrorOfDisplay($0, id, kCGNullDirectDisplay) }
+            }
+            _ = await waitFor { ids.allSatisfy { id in NSScreen.screens.contains { $0.displayID == id } } }
+            // No window covers the pointer.
+            if let other, let pointer = CGEvent(source: nil)?.location, ids.contains(where: { CGDisplayBounds($0).contains(pointer) }) {
+                let bounds = CGDisplayBounds(other)
+                CGWarpMouseCursorPosition(CGPoint(x: bounds.midX, y: bounds.midY))
+            }
+            let covers = NSScreen.screens.filter { $0.displayID.map(ids.contains) ?? false }.map { screen in
+                let cover = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+                cover.backgroundColor = .black
+                cover.level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
+                cover.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+                cover.setFrame(screen.frame, display: true)
+                cover.orderFrontRegardless()
+                return cover
+            }
+            // Gone in the same turn as the screen, or macOS would move them to one that is on.
+            defer { covers.forEach { $0.orderOut(nil) } }
+            try? await Task.sleep(for: .seconds(1))  // for the black to reach the TV
+            if !Task.isCancelled { next() }
+        }
     }
 
     private func configure(_ changes: [Change]) throws {

@@ -23,6 +23,13 @@ import Testing
     #expect(!isPlaceholder(CGMainDisplayID()))
 }
 
+// What CoreDisplay says of a Dell on a cable, a TV on AirPlay and OpenDisplay's screen on an M4 MacBook Air.
+@Test func onlyOtherAppsScreensAreVirtual() {
+    #expect(!isVirtual(["IODisplayLocation": "IOService:/AppleARMPE/arm-io", "kCGDisplayIsAirPlay": 0, "kCGDisplayIsVirtualDevice": 0]))
+    #expect(!isVirtual(["kCGDisplayIsAirPlay": 1, "kCGDisplayIsVirtualDevice": 1]))
+    #expect(isVirtual(["kCGDisplayIsAirPlay": 0, "kCGDisplayIsVirtualDevice": 1]))
+}
+
 @Test func theBuiltInGoesDarkAsItGoesOffAndGetsItsBrightnessBack() {
     #expect(brightnessChange(wasOn: true, isOn: false, saved: false) == .dim)
     #expect(brightnessChange(wasOn: false, isOn: true, saved: true) == .restore)
@@ -37,6 +44,12 @@ import Testing
     #expect(labels([built] + dells, in: .en) == [1: "Built-in Retina Display", 2: "DELL U2723QE (left)", 3: "DELL U2723QE (right)"])
     let three = dells + [Screen(id: 4, name: "DELL U2723QE", x: 0, lit: true)]
     #expect(labels(three, in: .en) == [4: "DELL U2723QE (1)", 2: "DELL U2723QE (2)", 3: "DELL U2723QE (3)"])
+}
+
+@Test func screensAreListedAlphabetically() {
+    let screens = [Screen(id: 5, name: "TV", x: 0, lit: true), Screen(id: 3, name: "DELL U2723QE", x: 3840, lit: true),
+                   Screen(id: 4, name: "DELL U2723QE", x: 1710, lit: false), Screen(id: 1, name: "built-in Retina Display", x: 9000, lit: true)]
+    #expect(alphabetical(screens).map(\.id) == [1, 4, 3, 5])
 }
 
 @Test func turningScreensOff() {
