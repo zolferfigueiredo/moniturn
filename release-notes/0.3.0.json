@@ -1,5 +1,5 @@
 {
-  "version": "0.2.3",
+  "version": "0.3.0",
   "date": "2026-12-22",
   "de": ["Die Auswahl öffnet sich jetzt mit ⌃⌥⌘P, damit ⌥⌘P im Finder (Pfadleiste einblenden) wieder funktioniert. Ein selbst aufgenommener Kurzbefehl bleibt.", "Im Menü trennt jetzt eine Linie deine Bildschirme von „Bildschirme spiegeln“.", "„Bildschirme anordnen…“ im Menü öffnet „Displays“ in den Systemeinstellungen, wo du deine Bildschirme an ihren Platz ziehst."],
   "en": ["The picker now opens on ⌃⌥⌘P, so Finder’s ⌥⌘P (Show Path Bar) works again. A shortcut you recorded stays as it is.", "In the menu, a line now sets your screens apart from Mirror screens.", "Arrange screens… in the menu opens Displays in System Settings, where you drag your screens into place."],
