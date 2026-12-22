@@ -1,0 +1,16 @@
+{
+  "version": "0.2.3",
+  "date": "2026-12-22",
+  "de": ["Im Menü trennt jetzt eine Linie deine Bildschirme von „Bildschirme spiegeln“."],
+  "en": ["In the menu, a line now sets your screens apart from Mirror screens."],
+  "es": ["En el menú, una línea separa ahora tus pantallas de «Duplicar pantallas»."],
+  "fr": ["Dans le menu, une ligne sépare désormais vos écrans de « Recopier les écrans »."],
+  "it": ["Nel menu, una linea ora separa i tuoi schermi da «Duplica schermi»."],
+  "ja": ["メニューで、画面の一覧と「画面をミラーリング」の間に線が入るようになりました。"],
+  "ko": ["이제 메뉴에서 화면 목록과 '화면 미러링' 사이에 구분선이 있습니다."],
+  "pl": ["W menu linia oddziela teraz Twoje ekrany od „Powielaj ekrany”."],
+  "pt": ["No menu, uma linha agora separa suas telas de \"Espelhar telas\"."],
+  "ru": ["В меню линия теперь отделяет ваши экраны от «Дублировать экраны»."],
+  "uk": ["У меню лінія тепер відокремлює ваші екрани від «Дублювати екрани»."],
+  "zh": ["菜单中，屏幕列表与“镜像屏幕”之间现在有一条分隔线。"]
+}
