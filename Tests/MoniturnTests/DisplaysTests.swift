@@ -97,6 +97,12 @@ import Testing
     #expect(keepingOneOn([], displays: [], off: [], main: 1).isEmpty)
 }
 
+// The bytes a Dell U2719DC slept and woke to.
+@Test func powerMessages() {
+    #expect(powerMessage(on: false) == [0x51, 0x84, 0x03, 0xD6, 0, 4, 0x6A])
+    #expect(powerMessage(on: true) == [0x51, 0x84, 0x03, 0xD6, 0, 1, 0x6F])
+}
+
 @Test func rotationCycles() {
     #expect([0, 90, 180, 270].map(nextRotation) == [90, 180, 270, 0])
 }
