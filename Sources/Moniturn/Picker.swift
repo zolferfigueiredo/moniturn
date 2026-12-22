@@ -41,6 +41,8 @@ final class ScreenPicker {
         let mouse = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main else { return }
         let displays = delegate.displays, screens = displays.screens(), ids = screens.map(\.id)
+        // No screen to list, so nothing to pick, and pressing the shortcut again divided by no rows.
+        guard !screens.isEmpty else { return }
         let options = pickerOptions(count: screens.count, canTurnOff: Displays.canTurnOff)
         let current = PickerOption(screens: screens.indices.filter { screens[$0].lit }, mirror: displays.mirroring)
         let rows = options.map { (title: pickerTitle($0), subtitle: $0.screens.map { screens[$0].name }.joined(separator: ", ")) }
