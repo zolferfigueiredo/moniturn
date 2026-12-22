@@ -1,16 +1,16 @@
 {
   "version": "0.5.1",
   "date": "2026-12-22",
-  "de": ["Auf Intel-Macs geht ein externer Bildschirm, den du ausschaltest, jetzt in den Ruhezustand, statt schwarz weiterzuleuchten."],
-  "en": ["On Intel Macs, an external screen you turn off now goes to sleep, instead of staying lit and all black."],
-  "es": ["En los Mac con Intel, una pantalla externa que apagas ahora entra en reposo, en vez de quedarse encendida y en negro."],
-  "fr": ["Sur les Mac Intel, un écran externe que vous éteignez se met désormais en veille, au lieu de rester allumé et tout noir."],
-  "it": ["Sui Mac Intel, uno schermo esterno che spegni ora va in stop, invece di restare acceso e tutto nero."],
-  "ja": ["Intel 搭載の Mac で、オフにした外部画面が、真っ黒のまま点灯し続けず、スリープするようになりました。"],
-  "ko": ["Intel Mac에서 이제 외장 화면을 끄면 검은 채로 켜져 있지 않고 잠자기 상태가 됩니다."],
-  "pl": ["Na Macach z procesorem Intel wyłączony ekran zewnętrzny przechodzi teraz w stan uśpienia, zamiast świecić na czarno."],
-  "pt": ["Em Macs com Intel, uma tela externa que você desliga agora entra em repouso, em vez de ficar acesa e toda preta."],
-  "ru": ["На Mac с процессором Intel внешний экран при выключении теперь засыпает, а не продолжает светиться чёрным."],
-  "uk": ["На Mac із процесором Intel зовнішній екран після вимкнення тепер засинає, а не світиться чорним."],
-  "zh": ["在 Intel Mac 上，关闭的外接屏幕现在会进入睡眠，不再黑着屏却一直亮着背光。"]
+  "de": ["Auf Intel-Macs geht ein externer Bildschirm, den du ausschaltest, jetzt in den Ruhezustand, statt schwarz weiterzuleuchten.", "Auf Intel-Macs bleiben nach dem Ruhezustand nicht mehr alle Bildschirme schwarz, wenn ein externer Bildschirm ausgeschaltet ist."],
+  "en": ["On Intel Macs, an external screen you turn off now goes to sleep, instead of staying lit and all black.", "On Intel Macs, the screens no longer stay black after sleep while an external screen is off."],
+  "es": ["En los Mac con Intel, una pantalla externa que apagas ahora entra en reposo, en vez de quedarse encendida y en negro.", "En los Mac con Intel, las pantallas ya no se quedan en negro tras el reposo cuando una pantalla externa está apagada."],
+  "fr": ["Sur les Mac Intel, un écran externe que vous éteignez se met désormais en veille, au lieu de rester allumé et tout noir.", "Sur les Mac Intel, les écrans ne restent plus noirs après la veille quand un écran externe est éteint."],
+  "it": ["Sui Mac Intel, uno schermo esterno che spegni ora va in stop, invece di restare acceso e tutto nero.", "Sui Mac Intel, gli schermi non restano più neri dopo lo stop quando uno schermo esterno è spento."],
+  "ja": ["Intel 搭載の Mac で、オフにした外部画面が、真っ黒のまま点灯し続けず、スリープするようになりました。", "Intel 搭載の Mac で、外部画面をオフにしているとき、スリープ解除後に画面が黒いままになる問題を修正しました。"],
+  "ko": ["Intel Mac에서 이제 외장 화면을 끄면 검은 채로 켜져 있지 않고 잠자기 상태가 됩니다.", "Intel Mac에서 외장 화면이 꺼져 있을 때 잠자기에서 깨어난 뒤 화면이 검은 채로 남던 문제를 해결했습니다."],
+  "pl": ["Na Macach z procesorem Intel wyłączony ekran zewnętrzny przechodzi teraz w stan uśpienia, zamiast świecić na czarno.", "Na Macach z procesorem Intel ekrany nie pozostają już czarne po uśpieniu, gdy ekran zewnętrzny jest wyłączony."],
+  "pt": ["Em Macs com Intel, uma tela externa que você desliga agora entra em repouso, em vez de ficar acesa e toda preta.", "Em Macs com Intel, as telas não ficam mais pretas depois do repouso quando uma tela externa está desligada."],
+  "ru": ["На Mac с процессором Intel внешний экран при выключении теперь засыпает, а не продолжает светиться чёрным.", "На Mac с процессором Intel экраны больше не остаются чёрными после сна, когда внешний экран выключен."],
+  "uk": ["На Mac із процесором Intel зовнішній екран після вимкнення тепер засинає, а не світиться чорним.", "На Mac із процесором Intel екрани більше не залишаються чорними після сну, коли зовнішній екран вимкнено."],
+  "zh": ["在 Intel Mac 上，关闭的外接屏幕现在会进入睡眠，不再黑着屏却一直亮着背光。", "在 Intel Mac 上，关闭外接屏幕时，唤醒后所有屏幕不再一直黑屏。"]
 }

@@ -279,6 +279,8 @@ final class Displays: NSObject {
     private var keptAsleep: Task<Void, Never>?
     private var frames: [CGDirectDisplayID: CGRect] = [:]
     private var asleep = false
+    /// Off here, and on for a moment while an Intel Mac wakes (see relight).
+    private var relit = Set<CGDirectDisplayID>()
     /// The hidden screen kept while the built-in one is off (see makeAnchor), on Intel Macs, until making one fails.
     private var anchor: VirtualScreen?
     #if arch(x86_64)
@@ -695,8 +697,28 @@ final class Displays: NSObject {
             screensChanged()
             // Waking powers every screen up, the ones that are off here too.
             if off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { setPanelPower(on: false) }
+            await relight()
             keepAsleep()
         }
+    }
+
+    /// Before sleep, macOS tells an Intel Mac's graphics driver to take no more pictures. It undoes that on waking, but
+    /// not with a screen off here: every screen stayed black, backlight on, for over a minute and a half. Turning that
+    /// screen on undoes it, and turning it off again leaves it so.
+    private func relight() async {
+        #if arch(x86_64)
+        var ids = [CGDirectDisplayID](repeating: 0, count: 32), count: UInt32 = 0
+        guard let displayList, displayList(UInt32(ids.count), &ids, &count) == .success else { return }
+        // Not one unplugged by now: it can't come on, and would no longer be remembered as off.
+        relit.formUnion(off.intersection(ids.prefix(Int(count))).subtracting(airPlay.union(virtual)).filter { CGDisplayIsBuiltin($0) == 0 })
+        guard !relit.isEmpty, !asleep else { return }
+        let mirror = mirroring
+        apply(lit: Set(online()).subtracting(off).union(relit), mirror: mirror)
+        try? await Task.sleep(for: .seconds(2))
+        if asleep { return }  // they go off after the next wake
+        apply(lit: Set(online()).subtracting(off).subtracting(relit), mirror: mirror)
+        relit = []
+        #endif
     }
 
     /// Screens turned off here come back once no other screen is on, say the one in use was unplugged. Not while
