@@ -10,8 +10,13 @@ nonisolated struct Screen: Equatable {
 }
 
 /// SkyLight lists one ID per display slot of the chip, plugged in or not. An empty slot has no vendor and no
-/// model; counting those as screens that are off breaks turning screens back on, on a MacBook Pro.
-nonisolated func isRealDisplay(vendor: UInt32, model: UInt32) -> Bool { vendor != 0 || model != 0 }
+/// model: 0 on Apple silicon, 0xFFFFFFFF (Core Graphics' answer for a display it doesn't know) on Intel. Counting
+/// those as screens that are off breaks turning screens back on, on a MacBook Pro, and listed 8 screens for 2 on an
+/// Intel one.
+nonisolated func isRealDisplay(vendor: UInt32, model: UInt32) -> Bool {
+    let none: Set<UInt32> = [0, .max]
+    return !none.contains(vendor) || !none.contains(model)
+}
 
 /// Screens of one model are told apart left to right: two by side, more by number.
 nonisolated func labels(_ screens: [Screen], in language: Language = .current) -> [CGDirectDisplayID: String] {
