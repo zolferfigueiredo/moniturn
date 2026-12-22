@@ -1,0 +1,16 @@
+{
+  "version": "0.3.1",
+  "date": "2026-12-22",
+  "de": ["Auf Intel-Macs listet das Menü jetzt nur deine echten Bildschirme auf, statt zusätzlicher Bildschirme, die es gar nicht gibt."],
+  "en": ["On Intel Macs, the menu now lists only your real screens, without extra screens that aren’t there."],
+  "es": ["En los Mac con Intel, el menú ahora muestra solo tus pantallas reales, sin pantallas de más que no existen."],
+  "fr": ["Sur les Mac Intel, le menu ne liste plus que vos vrais écrans, sans écrans en trop qui n’existent pas."],
+  "it": ["Sui Mac Intel, il menu ora elenca solo i tuoi schermi reali, senza schermi in più che non esistono."],
+  "ja": ["Intel 搭載の Mac で、メニューに存在しない画面が余分に並ばなくなり、実際の画面だけが表示されるようになりました。"],
+  "ko": ["Intel Mac에서 이제 메뉴에 존재하지 않는 화면이 더 표시되지 않고, 실제 화면만 나열됩니다."],
+  "pl": ["Na Macach z procesorem Intel menu pokazuje teraz tylko Twoje prawdziwe ekrany, bez dodatkowych ekranów, których nie ma."],
+  "pt": ["Em Macs com Intel, o menu agora lista só as suas telas de verdade, sem telas a mais que não existem."],
+  "ru": ["На Mac с процессором Intel меню теперь показывает только ваши настоящие экраны, без лишних экранов, которых нет."],
+  "uk": ["На Mac із процесором Intel меню тепер показує лише ваші справжні екрани, без зайвих екранів, яких немає."],
+  "zh": ["在 Intel Mac 上，菜单现在只列出你真实的屏幕，不再多出并不存在的屏幕。"]
+}
