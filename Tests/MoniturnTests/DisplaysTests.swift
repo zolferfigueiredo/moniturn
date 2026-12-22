@@ -8,6 +8,14 @@ import Testing
     #expect(!isRealDisplay(vendor: 0, model: 0))
 }
 
+// An Intel MacBook Pro (2015) with a Dell plugged in: the built-in screen, the Dell, then six empty slots, which
+// Core Graphics answers 0xFFFFFFFF for.
+@Test func emptySlotsAreNotScreensOnIntel() {
+    #expect(isRealDisplay(vendor: 1552, model: 41001))
+    #expect(isRealDisplay(vendor: 4268, model: 16766))
+    #expect(!isRealDisplay(vendor: 0xFFFF_FFFF, model: 0xFFFF_FFFF))
+}
+
 @Test func screensOfOneModelAreToldApart() {
     let built = Screen(id: 1, name: "Built-in Retina Display", x: 0, lit: true)
     let dells = [Screen(id: 3, name: "DELL U2723QE", x: 3840, lit: true), Screen(id: 2, name: "DELL U2723QE", x: 1710, lit: false)]
