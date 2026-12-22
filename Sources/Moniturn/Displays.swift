@@ -1,5 +1,6 @@
 import AppKit
 import IOKit.graphics
+import IOKit.i2c
 import VirtualScreens
 
 /// A screen as the menu lists it.
@@ -161,6 +162,47 @@ private func setPanelPower(on: Bool) {
     #endif
 }
 
+/// The message, over the video cable (DDC/CI), that sets a screen's own power: 1 is on, 4 is asleep. Never 5, its power
+/// button's off: some screens then only listen to that button.
+nonisolated func powerMessage(on: Bool) -> [UInt8] {
+    let message: [UInt8] = [0x51, 0x84, 0x03, 0xD6, 0, on ? 1 : 4]
+    return message + [message.reduce(0x6E, ^)]
+}
+
+/// Puts a screen that isn't built in to sleep, or wakes it. An Intel Mac stops the picture of one turned off here but
+/// not its signal, so it stayed lit, all black (a Dell U2719DC on HDMI). A screen that doesn't know the message stays so.
+private func setScreenPower(on: Bool, at framebuffer: String) {
+    #if arch(x86_64)
+    let port = IORegistryEntryCopyFromPath(kIOMainPortDefault, framebuffer as CFString)
+    guard port != IO_OBJECT_NULL else { return }
+    defer { IOObjectRelease(port) }
+    var message = powerMessage(on: on), buses: IOItemCount = 0, result = kIOReturnNoDevice
+    IOFBGetI2CInterfaceCount(port, &buses)
+    for bus in 0..<buses where result != kIOReturnSuccess {
+        var interface = io_service_t(), connect: IOI2CConnectRef?
+        guard IOFBCopyI2CInterfaceForBus(port, bus, &interface) == kIOReturnSuccess else { continue }
+        defer { IOObjectRelease(interface) }
+        guard IOI2CInterfaceOpen(interface, 0, &connect) == kIOReturnSuccess else { continue }
+        defer { IOI2CInterfaceClose(connect, 0) }
+        // Three times: nothing says whether the screen got it.
+        for _ in 0..<3 {
+            message.withUnsafeMutableBytes { bytes in
+                var request = IOI2CRequest()
+                request.sendAddress = 0x6E
+                request.sendTransactionType = IOOptionBits(kIOI2CSimpleTransactionType)
+                request.sendBuffer = vm_address_t(bitPattern: bytes.baseAddress)
+                request.sendBytes = UInt32(bytes.count)
+                request.replyTransactionType = IOOptionBits(kIOI2CNoTransactionType)
+                result = IOI2CSendRequest(connect, 0, &request)
+                if result == kIOReturnSuccess { result = request.result }
+            }
+            usleep(100_000)
+        }
+    }
+    log.notice("screen \(on ? "woken" : "put to sleep", privacy: .public) at \(framebuffer, privacy: .public): \(result, privacy: .public)")
+    #endif
+}
+
 private typealias InfoDictionary = @convention(c) (CGDirectDisplayID) -> Unmanaged<CFDictionary>?
 private let infoDictionary: InfoDictionary? = {
     _ = dlopen("/System/Library/Frameworks/CoreDisplay.framework/CoreDisplay", RTLD_LAZY)
@@ -178,6 +220,30 @@ nonisolated func isAirPlay(_ info: [String: Any]) -> Bool { (info["kCGDisplayIsA
 private func info(_ id: CGDirectDisplayID) -> [String: Any]? { infoDictionary?(id)?.takeRetainedValue() as? [String: Any] }
 
 func isVirtual(_ id: CGDirectDisplayID) -> Bool { info(id).map(isVirtual) ?? false }
+
+private nonisolated func drain(_ services: io_iterator_t) {
+    while case let service = IOIteratorNext(services), service != IO_OBJECT_NULL { IOObjectRelease(service) }
+}
+
+/// The registry path of the port a screen is plugged into, for setScreenPower. nil for the built-in one, a screen with no
+/// connector, and on Apple silicon, which cuts the signal by itself.
+private func framebuffer(of id: CGDirectDisplayID) -> String? {
+    #if arch(x86_64)
+    guard CGDisplayIsBuiltin(id) == 0, let location = info(id)?["IODisplayLocation"] as? String else { return nil }
+    var entry = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
+    while entry != IO_OBJECT_NULL, IOObjectConformsTo(entry, "IOFramebuffer") == 0 {
+        var parent = io_registry_entry_t()
+        IORegistryEntryGetParentEntry(entry, kIOServicePlane, &parent)
+        IOObjectRelease(entry)
+        entry = parent
+    }
+    guard entry != IO_OBJECT_NULL else { return nil }
+    defer { IOObjectRelease(entry) }
+    return IORegistryEntryCopyPath(entry, kIOServicePlane)?.takeRetainedValue() as String?
+    #else
+    return nil
+    #endif
+}
 
 /// What an Intel Mac keeps online once the last screen in use is unplugged: that screen under a new ID, with no picture
 /// and nothing CoreDisplay knows about it. Counted as a screen in use, it kept the screens turned off here from coming
@@ -210,8 +276,13 @@ final class Displays: NSObject {
     /// Kept by ID, for the ones that are off.
     private var airPlay = Set<CGDirectDisplayID>(), virtual = Set<CGDirectDisplayID>()
     private var blackout: Task<Void, Never>?
+    private var keptAsleep: Task<Void, Never>?
     private var frames: [CGDirectDisplayID: CGRect] = [:]
     private var asleep = false
+    /// Off here, and on for a moment while an Intel Mac wakes (see relight).
+    private var relit = Set<CGDirectDisplayID>()
+    /// Every screen is black while this is held (see fadeOut).
+    private var fade: CGDisplayFadeReservationToken = 0
     /// The hidden screen kept while the built-in one is off (see makeAnchor), on Intel Macs, until making one fails.
     private var anchor: VirtualScreen?
     #if arch(x86_64)
@@ -232,6 +303,56 @@ final class Displays: NSObject {
             setPanelPower(on: true)
             setBrightness(of: builtIn, brightnessChange(wasOn: true, isOn: true, saved: savedBrightness != nil))
         }
+        wakeUp(Set(asleepAt.keys.compactMap(CGDirectDisplayID.init)))
+        watchCables()
+    }
+
+    /// The port of each screen put to sleep here, by ID: macOS may not find one by its ID while it's off. Kept in the
+    /// defaults, so the launch after a crash wakes them.
+    private var asleepAt: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "asleepAt") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue.isEmpty ? nil : newValue, forKey: "asleepAt") }
+    }
+
+    private func wakeUp(_ ids: Set<CGDirectDisplayID>) {
+        for id in ids { asleepAt.removeValue(forKey: String(id)).map { setScreenPower(on: true, at: $0) } }
+    }
+
+    private func putToSleep() {
+        // Another screen can be on the port by now, and in use.
+        let used = Set(online().filter { !off.contains($0) }.compactMap { framebuffer(of: $0) })
+        for id in off { asleepAt[String(id)].map { if !used.contains($0) { setScreenPower(on: false, at: $0) } } }
+    }
+
+    /// A signal that comes back wakes the screens put to sleep here: their cable went in again, or the Mac woke. It
+    /// reaches them seconds later, at no known time, so they are told more than once.
+    private func keepAsleep() {
+        keptAsleep?.cancel()
+        guard !asleepAt.isEmpty else { return }
+        keptAsleep = Task {
+            for wait in [1, 2, 3, 4] {
+                try? await Task.sleep(for: .seconds(wait))
+                if Task.isCancelled { return }
+                putToSleep()
+            }
+        }
+    }
+
+    /// The driver adds an IODisplayConnect each time a cable goes in, for a screen that is off here too.
+    private func watchCables() {
+        #if arch(x86_64)
+        let port = IONotificationPortCreate(kIOMainPortDefault)
+        IONotificationPortSetDispatchQueue(port, .main)
+        var plugged = io_iterator_t()
+        IOServiceAddMatchingNotification(port, kIOMatchedNotification, IOServiceMatching("IODisplayConnect"), { _, plugged in
+            drain(plugged)
+            MainActor.assumeIsolated {
+                log.notice("a screen was plugged in")
+                delegate.displays.keepAsleep()
+            }
+        }, nil, &plugged)
+        drain(plugged)  // the ones there already: it tells of no other until they are read
+        #endif
     }
 
     /// The built-in screen's brightness from before it went off here. Kept in the defaults: macOS brings the screen
@@ -337,6 +458,21 @@ final class Displays: NSObject {
             try? await Task.sleep(for: .milliseconds(50))
         }
         return done()
+    }
+
+    /// macOS blinks every screen once per change, and the built-in going off takes 3: the hidden screen joins, mirrors
+    /// another, then the built-in goes. Kept black over all of them, for 10 seconds at most, that's one blink. Joined
+    /// into fewer changes, macOS ignored the mirroring, and the hidden screen became a desktop of its own.
+    private func fadeOut() {
+        guard CGAcquireDisplayFadeReservation(10, &fade) == .success else { return }
+        CGDisplayFade(fade, 0.25, 0, 1, 0, 0, 0, 1)
+    }
+
+    private func fadeIn() {
+        guard fade != 0 else { return }
+        CGDisplayFade(fade, 0.25, 1, 0, 0, 0, 0, 0)
+        CGReleaseDisplayFadeReservation(fade)
+        fade = 0
     }
 
     private func dropAnchor(then next: @escaping () -> Void) {
@@ -445,8 +581,16 @@ final class Displays: NSObject {
         }
         // Each comes back here once the hidden screen is there, or gone.
         let master = others.contains(CGMainDisplayID()) ? CGMainDisplayID() : others.min()
-        if step == .make, let master, makeAnchor(mirroring: master, then: { self.apply(lit: wanted, mirror: mirror) }) { return }
-        if step == .dropFirst { return dropAnchor { self.apply(lit: wanted, mirror: mirror) } }
+        if step == .make, let master {
+            fadeOut()
+            if makeAnchor(mirroring: master, then: {
+                self.apply(lit: wanted, mirror: mirror)
+                self.fadeIn()
+            }) { return }
+            fadeIn()
+        }
+        // Kept while the built-in is only on for a moment: every screen blinks as it goes, and again as it's made anew.
+        if step == .dropFirst, relit.isEmpty { return dropAnchor { self.apply(lit: wanted, mirror: mirror) } }
         let streams = online.filter { !lit.contains($0) && airPlay.union(virtual).contains($0) }
         if !blackedOut, !streams.isEmpty {
             return blackOut(streams, pointerTo: lit.intersection(online).min()) { self.apply(lit: wanted, mirror: mirror, blackedOut: true) }
@@ -455,6 +599,8 @@ final class Displays: NSObject {
         if let builtIn, dimming == .dim { setBrightness(of: builtIn, .dim) }
         // Powered before it comes on, for macOS to bring it up into a panel that is on.
         if let builtIn, lit.contains(builtIn) { setPanelPower(on: true) }
+        wakeUp(lit)
+        let ports = all.subtracting(lit).compactMap { id in framebuffer(of: id).map { (String(id), $0) } }
         for (index, pass) in steps.enumerated() {
             do {
                 try configure(pass, someStayOff: !resting.isEmpty)
@@ -476,6 +622,8 @@ final class Displays: NSObject {
         }
         off = all.subtracting(lit)
         if dimming == .dim { setPanelPower(on: false) }
+        if !ports.isEmpty { asleepAt.merge(ports) { $1 } }
+        putToSleep()
         if step == .dropAfter {
             anchor = nil
             log.notice("built-in back after the last other screen went: hidden screen dropped")
@@ -537,6 +685,7 @@ final class Displays: NSObject {
     }
 
     private func failed(_ error: Error) {
+        fadeIn()  // the alert would wait behind it
         log.error("display change: \(String(describing: error), privacy: .public)")
         let info = switch error as? Refusal {
         case .unavailable: tr("off_unavailable")
@@ -572,9 +721,32 @@ final class Displays: NSObject {
         Task {
             try? await Task.sleep(for: .seconds(2))  // the screens come back online one by one
             screensChanged()
-            // Waking powers every panel up, the built-in one too while it's off here.
+            await relight()
+            // Waking powers every screen up, the ones that are off here too.
             if off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { setPanelPower(on: false) }
+            keepAsleep()
         }
+    }
+
+    /// Before sleep, macOS tells an Intel Mac's graphics driver to take no more pictures. It undoes that on waking, but
+    /// not with a screen off here: every screen stayed black, backlight on, for over a minute and a half. Turning that
+    /// screen on undoes it, and turning it off again leaves it so.
+    private func relight() async {
+        #if arch(x86_64)
+        var ids = [CGDirectDisplayID](repeating: 0, count: 32), count: UInt32 = 0
+        guard let displayList, displayList(UInt32(ids.count), &ids, &count) == .success else { return }
+        // Not one unplugged by now: it can't come on, and would no longer be remembered as off.
+        relit.formUnion(off.intersection(ids.prefix(Int(count))).subtracting(airPlay.union(virtual)))
+        guard !relit.isEmpty, !asleep else { return }
+        let mirror = mirroring
+        apply(lit: Set(online()).subtracting(off).union(relit), mirror: mirror)
+        try? await Task.sleep(for: .seconds(2))
+        if asleep { return }  // they go off after the next wake
+        apply(lit: Set(online()).subtracting(off).subtracting(relit), mirror: mirror)
+        relit = []
+        // The built-in stays on if the last other screen was unplugged meanwhile.
+        if !off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { dropAnchor {} }
+        #endif
     }
 
     /// Screens turned off here come back once no other screen is on, say the one in use was unplugged. Not while
