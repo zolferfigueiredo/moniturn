@@ -31,10 +31,12 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 vtool -set-build-version macos "$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' Info.plist)" "$(xcrun --show-sdk-version)" \
     -replace -output "$APP/Contents/MacOS/Moniturn" "$BIN/Moniturn"
 cp Info.plist "$APP/Contents/"
-swift -module-cache-path "$WORK/modules" Icon/make-icon.swift "$WORK/AppIcon.iconset"
+# Compiled, not run with swift: in a fresh virtual Mac, swift can end without an error and without drawing anything.
+draw() { swiftc -module-cache-path "$WORK/modules" -o "$WORK/$1" "Icon/$1.swift" && "$WORK/$1" "$2"; }
+draw make-icon "$WORK/AppIcon.iconset"
 iconutil -c icns "$WORK/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
 # The DMG window's background lives inside the app, so the DMG shows nothing but the app and Applications.
-swift -module-cache-path "$WORK/modules" Icon/make-dmg-background.swift "$WORK/bg"
+draw make-dmg-background "$WORK/bg"
 tiffutil -cathidpicheck "$WORK/bg/background.png" "$WORK/bg/background@2x.png" \
     -out "$APP/Contents/Resources/dmg-background.tiff"
 fi
