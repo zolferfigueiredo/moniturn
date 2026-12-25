@@ -21,7 +21,7 @@ jobs:
     outputs:
       release: ${{ steps.version.outputs.release }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,7 +44,7 @@ jobs:
     outputs:
       built: ${{ steps.app.outputs.built }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: ./release.sh build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,7 +67,7 @@ jobs:
     runs-on: [self-hosted, macOS, release]
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: app
