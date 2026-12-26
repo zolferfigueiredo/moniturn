@@ -99,6 +99,31 @@ import Testing
             == [[Change(id: 1, enable: false), Change(id: 2, mirrorOf: kCGNullDirectDisplay)]])
 }
 
+// The Dock left a Dell's wallpaper over the built-in screen of an Intel MacBook Pro, unless the Dell also moved as it went
+// off. It then came back where it had been moved to.
+@Test func aScreenIsMovedAsItGoesOffAndPutBackAsItComesOn() {
+    let places: [CGDirectDisplayID: CGPoint] = [1: .zero, 2: CGPoint(x: 1280, y: -640)]
+    #expect(
+        passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [1], mirror: false, places: places)
+            == [[Change(id: 2, enable: false, origin: CGPoint(x: 11280, y: 9360))]])
+    #expect(
+        passes(displays: [1, 2], off: [2], mirrors: [:], main: 1, lit: [1, 2], mirror: false, places: places)
+            == [[Change(id: 2, enable: true, origin: CGPoint(x: 1280, y: -640))]])
+}
+
+// With the main screen going off the others move anyway, a mirror has no place of its own, and with two left on the main
+// one can change before it comes back.
+@Test func onlyAScreenThatLeavesTheMainOneAloneIsMoved() {
+    let places: [CGDirectDisplayID: CGPoint] = [1: .zero, 2: CGPoint(x: 1280, y: 0), 3: CGPoint(x: 3840, y: 0)]
+    #expect(passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [2], mirror: false, places: places) == [[Change(id: 1, enable: false)]])
+    #expect(
+        passes(displays: [1, 2], off: [], mirrors: [2: 1], main: 1, lit: [1], mirror: false, places: places)
+            == [[Change(id: 2, enable: false, mirrorOf: kCGNullDirectDisplay)]])
+    #expect(
+        passes(displays: [1, 2, 3], off: [], mirrors: [:], main: 1, lit: [1, 2], mirror: false, places: places)
+            == [[Change(id: 3, enable: false)]])
+}
+
 // A screen unplugged since the menu opened isn't configured.
 @Test func screensThatAreGoneAreLeftOut() {
     #expect(passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [1, 2, 9], mirror: false).isEmpty)
