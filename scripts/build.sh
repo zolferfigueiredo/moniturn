@@ -1,9 +1,9 @@
 #!/bin/bash
 # Runs the tests, builds Moniturn.app and writes dist/Moniturn-<version>.dmg.
-# `./build.sh app` stops at the unsigned dist/dmg/Moniturn.app, and `./build.sh dmg` signs that app and makes the DMG.
+# `./scripts/build.sh app` stops at the unsigned dist/dmg/Moniturn.app, and `./scripts/build.sh dmg` signs that app and makes the DMG.
 # Every intermediate (SwiftPM build, caches, module cache, TMPDIR) lives in one .cache/build.* dir, deleted on exit.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 MODE=${1:-all}
 
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)
@@ -41,7 +41,7 @@ tiffutil -cathidpicheck "$WORK/bg/background.png" "$WORK/bg/background@2x.png" \
     -out "$APP/Contents/Resources/dmg-background.tiff"
 fi
 [ "$MODE" != app ] || exit 0
-[ -d "$APP" ] || { echo "$APP is missing: run ./build.sh app first." >&2; exit 1; }
+[ -d "$APP" ] || { echo "$APP is missing: run ./scripts/build.sh app first." >&2; exit 1; }
 
 # Notarization requires the hardened runtime and a secure timestamp. Without SIGN_ID the app is signed ad hoc.
 codesign --force --options runtime ${SIGN_ID:+--timestamp} --sign "${SIGN_ID:--}" "$APP"
@@ -49,7 +49,7 @@ codesign --verify --strict "$APP"
 ln -sfn /Applications dist/dmg/Applications
 
 # The window's layout (background, icon spots) as Finder saved it, so no Finder window opens while a release builds.
-# dmg/layout.sh makes it again when the background or the icon spots change.
+# scripts/dmg-layout.sh makes it again when the background or the icon spots change.
 cp dmg/layout.DS_Store dist/dmg/.DS_Store
 hdiutil create -quiet -volname Moniturn -srcfolder dist/dmg -format UDZO -ov "$DMG"
 echo "Built $(pwd)/$DMG"

@@ -78,16 +78,17 @@ You need macOS 14 or later. Keep Moniturn in Applications: **Launch at login** a
 You need Xcode 26 (Swift 6.2) on macOS 15 or later.
 
 ```sh
-./run.sh        # builds a debug Moniturn.app in .cache/run and opens it
-swift test      # the tests
-./build.sh      # tests, a universal release app and dist/Moniturn-<version>.dmg, signed ad hoc
+./run.sh                # builds a debug Moniturn.app in .cache/run and opens it
+swift test              # the tests
+./scripts/build.sh      # tests, a universal release app and dist/Moniturn-<version>.dmg, signed ad hoc
+./scripts/install.sh    # the same, then installs that app in /Applications and opens it
 ```
 
-`./build.sh app` stops at the unsigned `dist/dmg/Moniturn.app`, and `./build.sh dmg` signs it (with `SIGN_ID`, else ad hoc) and makes the DMG. `dmg/layout.sh` saves the DMG window's layout once; run it again only when the background or the icon spots change.
+`./scripts/build.sh app` stops at the unsigned `dist/dmg/Moniturn.app`, and `./scripts/build.sh dmg` signs it (with `SIGN_ID`, else ad hoc) and makes the DMG. `scripts/dmg-layout.sh` saves the DMG window's layout once; run it again only when the background or the icon spots change.
 
 ## Release
 
-A pull request that raises the version in `Info.plist` and merges to `main` is a release. GitHub builds the app, and the self-hosted runner on the maintainer's Mac (run by Deploydz) signs it with Developer ID, notarizes it and publishes the DMG and `latest.json` as a GitHub release (`release.sh`). The release's text is the English notes, and `latest.json` carries the notes of every version (betas only in a beta), which the app shows before it updates.
+A pull request that raises the version in `Info.plist` and merges to `main` is a release. GitHub builds the app, and the self-hosted runner on the maintainer's Mac (run by Deploydz) signs it with Developer ID, notarizes it and publishes the DMG and `latest.json` as a GitHub release (`scripts/release.sh`). The release's text is the English notes, and `latest.json` carries the notes of every version (betas only in a beta), which the app shows before it updates.
 
 Each version's notes are `release-notes/<version>.json`: its `version`, its `date` and, for each of the 12 languages, the same lines saying what changed. Write it in the pull request that raises the version, or CI fails.
 
