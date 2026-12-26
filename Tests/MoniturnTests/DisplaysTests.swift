@@ -23,6 +23,14 @@ import Testing
     #expect(!isPlaceholder(CGMainDisplayID()))
 }
 
+// An Intel MacBook Pro answered 0xFFFFFFFF for a Dell unplugged while it was off here. Read as a yes, that powered the
+// built-in panel down after a sleep, with no other screen on.
+@Test func aScreenThatIsGoneIsNotTheBuiltIn() {
+    #expect(!isBuiltIn(answer: boolean_t(truncatingIfNeeded: 0xFFFF_FFFF)))
+    #expect(!isBuiltIn(answer: 0))
+    #expect(isBuiltIn(answer: 1))
+}
+
 // What CoreDisplay says of a Dell on a cable, a TV on AirPlay and OpenDisplay's screen on an M4 MacBook Air.
 @Test func onlyOtherAppsScreensAreVirtual() {
     #expect(!isVirtual(["IODisplayLocation": "IOService:/AppleARMPE/arm-io", "kCGDisplayIsAirPlay": 0, "kCGDisplayIsVirtualDevice": 0]))
