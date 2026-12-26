@@ -30,8 +30,10 @@ nonisolated struct Shortcut: Codable, Equatable {
             kVK_PageUp: ("⇞", "\u{F72C}"), kVK_PageDown: ("⇟", "\u{F72D}"), kVK_ForwardDelete: ("⌦", "\u{F728}"),
             kVK_Return: ("↩", "\r"), kVK_Tab: ("⇥", "\t"), kVK_Delete: ("⌫", "\u{8}"), kVK_Escape: ("⎋", "\u{1B}"),
         ]
-        let fKeys = [kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
-                     kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20]
+        let fKeys = [
+            kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
+            kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20,
+        ]
         for (index, code) in fKeys.enumerated() {
             keys[code] = ("F\(index + 1)", String(UnicodeScalar(0xF704 + UInt32(index))!))
         }
@@ -55,8 +57,9 @@ func registerHotKey(_ shortcut: Shortcut, id: UInt32) -> EventHotKeyRef? {
     let modifiers = [(NSEvent.ModifierFlags.command, cmdKey), (.shift, shiftKey), (.option, optionKey), (.control, controlKey)]
         .reduce(0) { shortcut.flags.contains($1.0) ? $0 | UInt32($1.1) : $0 }
     var ref: EventHotKeyRef?
-    let status = RegisterEventHotKey(UInt32(shortcut.keyCode), UInt32(modifiers), EventHotKeyID(signature: 0x4D6F6E69, id: id),
-                                     GetEventDispatcherTarget(), 0, &ref)
+    let status = RegisterEventHotKey(
+        UInt32(shortcut.keyCode), UInt32(modifiers), EventHotKeyID(signature: 0x4D6F6E69, id: id),
+        GetEventDispatcherTarget(), 0, &ref)
     return status == noErr ? ref : nil
 }
 
@@ -79,18 +82,21 @@ func setHotKeys(on: Bool) {
 
 func installHotKeyHandler() {
     var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-    InstallEventHandler(GetEventDispatcherTarget(), { _, event, _ in
-        var id = EventHotKeyID()
-        GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
-                          MemoryLayout<EventHotKeyID>.size, nil, &id)
-        let action = HotKeyAction(rawValue: id.id)
-        MainActor.assumeIsolated {  // Carbon calls it on the main thread
-            switch action {
-            case .picker: screenPicker.show()
-            case .rotate: delegate.rotateScreenUnderPointer()
-            case nil: break
+    InstallEventHandler(
+        GetEventDispatcherTarget(),
+        { _, event, _ in
+            var id = EventHotKeyID()
+            GetEventParameter(
+                event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                MemoryLayout<EventHotKeyID>.size, nil, &id)
+            let action = HotKeyAction(rawValue: id.id)
+            MainActor.assumeIsolated {  // Carbon calls it on the main thread
+                switch action {
+                case .picker: screenPicker.show()
+                case .rotate: delegate.rotateScreenUnderPointer()
+                case nil: break
+                }
             }
-        }
-        return noErr
-    }, 1, &pressed, nil, nil)
+            return noErr
+        }, 1, &pressed, nil, nil)
 }

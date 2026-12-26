@@ -36,11 +36,12 @@ nonisolated func labels(_ screens: [Screen], in language: Language = .current) -
     for twins in Dictionary(grouping: screens, by: \.name).values {
         let sorted = twins.sorted { ($0.x, $0.id) < ($1.x, $1.id) }
         for (index, screen) in sorted.enumerated() {
-            labels[screen.id] = switch sorted.count {
-            case 1: screen.name
-            case 2: tr(index == 0 ? "on_left" : "on_right", ["name": screen.name], in: language)
-            default: tr("numbered", ["name": screen.name, "n": index + 1], in: language)
-            }
+            labels[screen.id] =
+                switch sorted.count {
+                case 1: screen.name
+                case 2: tr(index == 0 ? "on_left" : "on_right", ["name": screen.name], in: language)
+                default: tr("numbered", ["name": screen.name, "n": index + 1], in: language)
+                }
         }
     }
     return labels
@@ -48,8 +49,10 @@ nonisolated func labels(_ screens: [Screen], in language: Language = .current) -
 
 /// The screens to keep on, never none: with none of `wanted` left, a screen that is off comes on instead (turning off
 /// the only screen on swaps to another), else the main one stays on.
-nonisolated func keepingOneOn(_ wanted: Set<CGDirectDisplayID>, displays: Set<CGDirectDisplayID>, off: Set<CGDirectDisplayID>,
-                              main: CGDirectDisplayID) -> Set<CGDirectDisplayID> {
+nonisolated func keepingOneOn(
+    _ wanted: Set<CGDirectDisplayID>, displays: Set<CGDirectDisplayID>, off: Set<CGDirectDisplayID>,
+    main: CGDirectDisplayID
+) -> Set<CGDirectDisplayID> {
     let lit = wanted.intersection(displays)
     guard lit.isEmpty else { return lit }
     let other = off.intersection(displays).min() ?? (displays.contains(main) ? main : displays.min())
@@ -70,8 +73,10 @@ nonisolated enum AnchorStep: Equatable { case make, dropFirst, dropAfter }
 /// The hidden screen kept while the built-in one is off (see Displays.makeAnchor): made before the built-in goes off,
 /// with another screen staying on for it to mirror. Dropped before the built-in comes back while another screen is
 /// plugged in, even one going off, else once it's back: unplugged, the hidden one was all that was left.
-nonisolated func anchorStep(turningOff: Bool, turningOn: Bool, othersStayOn: Bool, othersPluggedIn: Bool,
-                            anchored: Bool) -> AnchorStep? {
+nonisolated func anchorStep(
+    turningOff: Bool, turningOn: Bool, othersStayOn: Bool, othersPluggedIn: Bool,
+    anchored: Bool
+) -> AnchorStep? {
     if turningOff, othersStayOn, !anchored { return .make }
     guard turningOn, anchored else { return nil }
     return othersPluggedIn ? .dropFirst : .dropAfter
@@ -90,9 +95,11 @@ nonisolated struct Change: Equatable {
 /// The configurations that turn `lit` on and every other display off, mirrored to one of them when `mirror`.
 /// Screens that are off come back first, in a pass of their own. The `virtual` ones mirror nothing: the app that draws one
 /// couldn't capture it then.
-nonisolated func passes(displays: [CGDirectDisplayID], off: Set<CGDirectDisplayID>, mirrors: [CGDirectDisplayID: CGDirectDisplayID],
-                        main: CGDirectDisplayID, lit wanted: Set<CGDirectDisplayID>, mirror: Bool,
-                        virtual: Set<CGDirectDisplayID> = []) -> [[Change]] {
+nonisolated func passes(
+    displays: [CGDirectDisplayID], off: Set<CGDirectDisplayID>, mirrors: [CGDirectDisplayID: CGDirectDisplayID],
+    main: CGDirectDisplayID, lit wanted: Set<CGDirectDisplayID>, mirror: Bool,
+    virtual: Set<CGDirectDisplayID> = []
+) -> [[Change]] {
     let lit = wanted.intersection(displays)
     var passes: [[Change]] = off.isEmpty ? [] : [off.sorted().map { Change(id: $0, enable: true) }]
     let mirrored = lit.subtracting(virtual)
@@ -100,8 +107,9 @@ nonisolated func passes(displays: [CGDirectDisplayID], off: Set<CGDirectDisplayI
     let last = displays.sorted().compactMap { id -> Change? in
         let on = lit.contains(id)
         let mirrorOf = mirror && on && mirrored.count > 1 && id != master ? master : kCGNullDirectDisplay
-        let change = Change(id: id, enable: on ? nil : false,
-                            mirrorOf: virtual.contains(id) || mirrors[id, default: kCGNullDirectDisplay] == mirrorOf ? nil : mirrorOf)
+        let change = Change(
+            id: id, enable: on ? nil : false,
+            mirrorOf: virtual.contains(id) || mirrors[id, default: kCGNullDirectDisplay] == mirrorOf ? nil : mirrorOf)
         return change.enable == nil && change.mirrorOf == nil ? nil : change
     }
     if !last.isEmpty { passes.append(last) }
@@ -132,12 +140,13 @@ private typealias SetBrightness = @convention(c) (CGDirectDisplayID, Float) -> I
 /// macOS 15): a brightness of 0 puts that out too, as Apple silicon does on its own.
 private let brightness: (get: GetBrightness, set: SetBrightness)? = {
     #if arch(x86_64)
-    _ = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
-    guard let get: GetBrightness = skyLight("DisplayServicesGetBrightness"),
-          let set: SetBrightness = skyLight("DisplayServicesSetBrightness") else { return nil }
-    return (get, set)
+        _ = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
+        guard let get: GetBrightness = skyLight("DisplayServicesGetBrightness"),
+            let set: SetBrightness = skyLight("DisplayServicesSetBrightness")
+        else { return nil }
+        return (get, set)
     #else
-    return nil
+        return nil
     #endif
 }()
 
@@ -146,19 +155,19 @@ private let brightness: (get: GetBrightness, set: SetBrightness)? = {
 /// does; 2 is on.
 private func setPanelPower(on: Bool) {
     #if arch(x86_64)
-    let panel = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleBacklightDisplay"))
-    guard panel != IO_OBJECT_NULL else { return }
-    defer { IOObjectRelease(panel) }
-    func read(_ key: String) -> Int32 {
-        var value: Int32 = -1, low: Int32 = 0, high: Int32 = 0
-        IODisplayGetIntegerRangeParameter(panel, 0, key as CFString, &value, &low, &high)
-        return value
-    }
-    let was = read("dsyp"), wanted: Int32 = on ? 2 : 0
-    guard was != wanted else { return }
-    let result = IODisplaySetIntegerParameter(panel, 0, "dsyp" as CFString, wanted)
-    IODisplayCommitParameters(panel, 0)
-    log.notice("panel power \(was, privacy: .public) to \(wanted, privacy: .public): \(result, privacy: .public), backlight \(read("bklt"), privacy: .public)")
+        let panel = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleBacklightDisplay"))
+        guard panel != IO_OBJECT_NULL else { return }
+        defer { IOObjectRelease(panel) }
+        func read(_ key: String) -> Int32 {
+            var value: Int32 = -1, low: Int32 = 0, high: Int32 = 0
+            IODisplayGetIntegerRangeParameter(panel, 0, key as CFString, &value, &low, &high)
+            return value
+        }
+        let was = read("dsyp"), wanted: Int32 = on ? 2 : 0
+        guard was != wanted else { return }
+        let result = IODisplaySetIntegerParameter(panel, 0, "dsyp" as CFString, wanted)
+        IODisplayCommitParameters(panel, 0)
+        log.notice("panel power \(was, privacy: .public) to \(wanted, privacy: .public): \(result, privacy: .public), backlight \(read("bklt"), privacy: .public)")
     #endif
 }
 
@@ -173,33 +182,33 @@ nonisolated func powerMessage(on: Bool) -> [UInt8] {
 /// not its signal, so it stayed lit, all black (a Dell U2719DC on HDMI). A screen that doesn't know the message stays so.
 private func setScreenPower(on: Bool, at framebuffer: String) {
     #if arch(x86_64)
-    let port = IORegistryEntryCopyFromPath(kIOMainPortDefault, framebuffer as CFString)
-    guard port != IO_OBJECT_NULL else { return }
-    defer { IOObjectRelease(port) }
-    var message = powerMessage(on: on), buses: IOItemCount = 0, result = kIOReturnNoDevice
-    IOFBGetI2CInterfaceCount(port, &buses)
-    for bus in 0..<buses where result != kIOReturnSuccess {
-        var interface = io_service_t(), connect: IOI2CConnectRef?
-        guard IOFBCopyI2CInterfaceForBus(port, bus, &interface) == kIOReturnSuccess else { continue }
-        defer { IOObjectRelease(interface) }
-        guard IOI2CInterfaceOpen(interface, 0, &connect) == kIOReturnSuccess else { continue }
-        defer { IOI2CInterfaceClose(connect, 0) }
-        // Three times: nothing says whether the screen got it.
-        for _ in 0..<3 {
-            message.withUnsafeMutableBytes { bytes in
-                var request = IOI2CRequest()
-                request.sendAddress = 0x6E
-                request.sendTransactionType = IOOptionBits(kIOI2CSimpleTransactionType)
-                request.sendBuffer = vm_address_t(bitPattern: bytes.baseAddress)
-                request.sendBytes = UInt32(bytes.count)
-                request.replyTransactionType = IOOptionBits(kIOI2CNoTransactionType)
-                result = IOI2CSendRequest(connect, 0, &request)
-                if result == kIOReturnSuccess { result = request.result }
+        let port = IORegistryEntryCopyFromPath(kIOMainPortDefault, framebuffer as CFString)
+        guard port != IO_OBJECT_NULL else { return }
+        defer { IOObjectRelease(port) }
+        var message = powerMessage(on: on), buses: IOItemCount = 0, result = kIOReturnNoDevice
+        IOFBGetI2CInterfaceCount(port, &buses)
+        for bus in 0..<buses where result != kIOReturnSuccess {
+            var interface = io_service_t(), connect: IOI2CConnectRef?
+            guard IOFBCopyI2CInterfaceForBus(port, bus, &interface) == kIOReturnSuccess else { continue }
+            defer { IOObjectRelease(interface) }
+            guard IOI2CInterfaceOpen(interface, 0, &connect) == kIOReturnSuccess else { continue }
+            defer { IOI2CInterfaceClose(connect, 0) }
+            // Three times: nothing says whether the screen got it.
+            for _ in 0..<3 {
+                message.withUnsafeMutableBytes { bytes in
+                    var request = IOI2CRequest()
+                    request.sendAddress = 0x6E
+                    request.sendTransactionType = IOOptionBits(kIOI2CSimpleTransactionType)
+                    request.sendBuffer = vm_address_t(bitPattern: bytes.baseAddress)
+                    request.sendBytes = UInt32(bytes.count)
+                    request.replyTransactionType = IOOptionBits(kIOI2CNoTransactionType)
+                    result = IOI2CSendRequest(connect, 0, &request)
+                    if result == kIOReturnSuccess { result = request.result }
+                }
+                usleep(100_000)
             }
-            usleep(100_000)
         }
-    }
-    log.notice("screen \(on ? "woken" : "put to sleep", privacy: .public) at \(framebuffer, privacy: .public): \(result, privacy: .public)")
+        log.notice("screen \(on ? "woken" : "put to sleep", privacy: .public) at \(framebuffer, privacy: .public): \(result, privacy: .public)")
     #endif
 }
 
@@ -229,19 +238,19 @@ private nonisolated func drain(_ services: io_iterator_t) {
 /// connector, and on Apple silicon, which cuts the signal by itself.
 private func framebuffer(of id: CGDirectDisplayID) -> String? {
     #if arch(x86_64)
-    guard CGDisplayIsBuiltin(id) == 0, let location = info(id)?["IODisplayLocation"] as? String else { return nil }
-    var entry = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
-    while entry != IO_OBJECT_NULL, IOObjectConformsTo(entry, "IOFramebuffer") == 0 {
-        var parent = io_registry_entry_t()
-        IORegistryEntryGetParentEntry(entry, kIOServicePlane, &parent)
-        IOObjectRelease(entry)
-        entry = parent
-    }
-    guard entry != IO_OBJECT_NULL else { return nil }
-    defer { IOObjectRelease(entry) }
-    return IORegistryEntryCopyPath(entry, kIOServicePlane)?.takeRetainedValue() as String?
+        guard CGDisplayIsBuiltin(id) == 0, let location = info(id)?["IODisplayLocation"] as? String else { return nil }
+        var entry = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
+        while entry != IO_OBJECT_NULL, IOObjectConformsTo(entry, "IOFramebuffer") == 0 {
+            var parent = io_registry_entry_t()
+            IORegistryEntryGetParentEntry(entry, kIOServicePlane, &parent)
+            IOObjectRelease(entry)
+            entry = parent
+        }
+        guard entry != IO_OBJECT_NULL else { return nil }
+        defer { IOObjectRelease(entry) }
+        return IORegistryEntryCopyPath(entry, kIOServicePlane)?.takeRetainedValue() as String?
     #else
-    return nil
+        return nil
     #endif
 }
 
@@ -259,7 +268,8 @@ func isPlaceholder(_ id: CGDirectDisplayID) -> Bool {
 /// have; MonitorPanel's MPDisplay is what System Settings itself calls, on both chips (so does displayplacer).
 private func panelDisplay(_ id: CGDirectDisplayID) -> (manager: NSObject, display: NSObject)? {
     guard Bundle(path: "/System/Library/PrivateFrameworks/MonitorPanel.framework")?.load() == true,
-          let manager = (NSClassFromString("MPDisplayMgr") as? NSObject.Type)?.init() else { return nil }
+        let manager = (NSClassFromString("MPDisplayMgr") as? NSObject.Type)?.init()
+    else { return nil }
     let withID = NSSelectorFromString("displayWithID:")
     guard manager.responds(to: withID) else { return nil }
     typealias WithID = @convention(c) (NSObject, Selector, Int32) -> Unmanaged<NSObject>?
@@ -286,9 +296,9 @@ final class Displays: NSObject {
     /// The hidden screen kept while the built-in one is off (see makeAnchor), on Intel Macs, until making one fails.
     private var anchor: VirtualScreen?
     #if arch(x86_64)
-    private var anchors = true
+        private var anchors = true
     #else
-    private var anchors = false
+        private var anchors = false
     #endif
 
     override init() {
@@ -296,8 +306,9 @@ final class Displays: NSObject {
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(self, selector: #selector(sleep), name: NSWorkspace.screensDidSleepNotification, object: nil)
         workspace.addObserver(self, selector: #selector(wake), name: NSWorkspace.screensDidWakeNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
-                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(screensChanged),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil)
         // A quit or crash while the built-in screen was off here: macOS turned it back on, but not its panel or brightness.
         if let builtIn = online().first(where: { CGDisplayIsBuiltin($0) != 0 }) {
             setPanelPower(on: true)
@@ -341,17 +352,19 @@ final class Displays: NSObject {
     /// The driver adds an IODisplayConnect each time a cable goes in, for a screen that is off here too.
     private func watchCables() {
         #if arch(x86_64)
-        let port = IONotificationPortCreate(kIOMainPortDefault)
-        IONotificationPortSetDispatchQueue(port, .main)
-        var plugged = io_iterator_t()
-        IOServiceAddMatchingNotification(port, kIOMatchedNotification, IOServiceMatching("IODisplayConnect"), { _, plugged in
-            drain(plugged)
-            MainActor.assumeIsolated {
-                log.notice("a screen was plugged in")
-                delegate.displays.keepAsleep()
-            }
-        }, nil, &plugged)
-        drain(plugged)  // the ones there already: it tells of no other until they are read
+            let port = IONotificationPortCreate(kIOMainPortDefault)
+            IONotificationPortSetDispatchQueue(port, .main)
+            var plugged = io_iterator_t()
+            IOServiceAddMatchingNotification(
+                port, kIOMatchedNotification, IOServiceMatching("IODisplayConnect"),
+                { _, plugged in
+                    drain(plugged)
+                    MainActor.assumeIsolated {
+                        log.notice("a screen was plugged in")
+                        delegate.displays.keepAsleep()
+                    }
+                }, nil, &plugged)
+            drain(plugged)  // the ones there already: it tells of no other until they are read
         #endif
     }
 
@@ -404,8 +417,9 @@ final class Displays: NSObject {
     /// back. Made while the built-in is still on: made once it was off, macOS blanked the built-in for good.
     private func makeAnchor(mirroring master: CGDirectDisplayID, then next: @escaping () -> Void) -> Bool {
         guard let mode = CGDisplayCopyDisplayMode(master),
-              let screen = VirtualScreen(name: "Moniturn", width: UInt32(mode.width), height: UInt32(mode.height),
-                                         hiDPI: mode.pixelWidth > mode.width, refreshRate: mode.refreshRate > 0 ? mode.refreshRate : 60)
+            let screen = VirtualScreen(
+                name: "Moniturn", width: UInt32(mode.width), height: UInt32(mode.height),
+                hiDPI: mode.pixelWidth > mode.width, refreshRate: mode.refreshRate > 0 ? mode.refreshRate : 60)
         else {
             anchors = false
             return false
@@ -427,9 +441,11 @@ final class Displays: NSObject {
             // A new screen starts 1 by 1, and mirroring takes the best mode both screens have: mirrored that soon, the
             // other screen went to 640 by 480, grey for seconds. Given the other's mode first, it keeps its own.
             let options = [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary
-            guard let same = (CGDisplayCopyAllDisplayModes(id, options) as? [CGDisplayMode])?.first(where: {
-                $0.width == mode.width && $0.height == mode.height && $0.pixelWidth == mode.pixelWidth && $0.pixelHeight == mode.pixelHeight
-            }) else { return }
+            guard
+                let same = (CGDisplayCopyAllDisplayModes(id, options) as? [CGDisplayMode])?.first(where: {
+                    $0.width == mode.width && $0.height == mode.height && $0.pixelWidth == mode.pixelWidth && $0.pixelHeight == mode.pixelHeight
+                })
+            else { return }
             if CGDisplayCopyDisplayMode(id)?.ioDisplayModeID != same.ioDisplayModeID {
                 result = configure { CGConfigureDisplayWithDisplayMode($0, id, same, nil) }
                 guard result == .success else { return }
@@ -528,17 +544,19 @@ final class Displays: NSObject {
             // no screen left to turn on.
             off.subtract(airPlay.union(virtual).subtracting(ids.prefix(Int(count))))
             // A closed lid takes the built-in screen offline, and it isn't one to turn on.
-            off.formUnion(ids.prefix(Int(count)).filter {
-                !online.contains($0) && CGDisplayIsBuiltin($0) == 0 && $0 != anchor?.displayID
-                    && isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0)) && !isVirtual($0)
-            })
+            off.formUnion(
+                ids.prefix(Int(count)).filter {
+                    !online.contains($0) && CGDisplayIsBuiltin($0) == 0 && $0 != anchor?.displayID
+                        && isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0)) && !isVirtual($0)
+                })
         }
         let locked: [CGDirectDisplayID] = withLocked ? self.online(locked: true) : []
         let shown: [CGDirectDisplayID] = Array(Set(online).union(off)) + locked
         let list = shown.map { id in
-            Screen(id: id, name: names[String(id)] ?? "", x: frames[id]?.minX ?? .greatestFiniteMagnitude,
-                   lit: locked.contains(id) || online.contains(id) && !off.contains(id),
-                   virtual: virtual.contains(id), locked: locked.contains(id))
+            Screen(
+                id: id, name: names[String(id)] ?? "", x: frames[id]?.minX ?? .greatestFiniteMagnitude,
+                lit: locked.contains(id) || online.contains(id) && !off.contains(id),
+                virtual: virtual.contains(id), locked: locked.contains(id))
         }.sorted { ($0.x, $0.id) < ($1.x, $1.id) }
         let named = list.enumerated().map { index, screen in
             var screen = screen
@@ -561,14 +579,16 @@ final class Displays: NSObject {
         let lit = keepingOneOn(wanted, displays: all, off: off, main: CGMainDisplayID())
         guard lit != all.subtracting(off) || mirror != mirroring else { return }
         // A mirror of another app's virtual display reads as none, so it is left as it is.
-        let mirrors = Dictionary(uniqueKeysWithValues: online.map { id in
-            (id, online.contains(CGDisplayMirrorsDisplay(id)) ? CGDisplayMirrorsDisplay(id) : kCGNullDirectDisplay)
-        })
+        let mirrors = Dictionary(
+            uniqueKeysWithValues: online.map { id in
+                (id, online.contains(CGDisplayMirrorsDisplay(id)) ? CGDisplayMirrorsDisplay(id) : kCGNullDirectDisplay)
+            })
         // Off, and staying off: brought back for a moment like the others, a TV or a tablet would freeze on that picture.
         let resting = off.subtracting(lit).intersection(airPlay.union(virtual))
         let returning = off.subtracting(resting)
-        let steps = passes(displays: Array(all.subtracting(resting)), off: returning, mirrors: mirrors, main: CGMainDisplayID(), lit: lit,
-                           mirror: mirror, virtual: virtual)
+        let steps = passes(
+            displays: Array(all.subtracting(resting)), off: returning, mirrors: mirrors, main: CGMainDisplayID(), lit: lit,
+            mirror: mirror, virtual: virtual)
         let bringsBack = !returning.isEmpty
         let builtIn = all.first { CGDisplayIsBuiltin($0) != 0 }
         let dimming = builtIn.flatMap {
@@ -576,17 +596,24 @@ final class Displays: NSObject {
         }
         let others = lit.subtracting(builtIn.map { [$0] } ?? []).intersection(online)
         let step = builtIn.flatMap { id in
-            anchors ? anchorStep(turningOff: dimming == .dim, turningOn: lit.contains(id) && !(online.contains(id) && !off.contains(id)),
-                                 othersStayOn: !others.isEmpty, othersPluggedIn: online.contains { $0 != id }, anchored: anchor != nil) : nil
+            anchors
+                ? anchorStep(
+                    turningOff: dimming == .dim, turningOn: lit.contains(id) && !(online.contains(id) && !off.contains(id)),
+                    othersStayOn: !others.isEmpty, othersPluggedIn: online.contains { $0 != id }, anchored: anchor != nil) : nil
         }
         // Each comes back here once the hidden screen is there, or gone.
         let master = others.contains(CGMainDisplayID()) ? CGMainDisplayID() : others.min()
         if step == .make, let master {
             fadeOut()
-            if makeAnchor(mirroring: master, then: {
-                self.apply(lit: wanted, mirror: mirror)
-                self.fadeIn()
-            }) { return }
+            if makeAnchor(
+                mirroring: master,
+                then: {
+                    self.apply(lit: wanted, mirror: mirror)
+                    self.fadeIn()
+                })
+            {
+                return
+            }
             fadeIn()
         }
         // Kept while the built-in is only on for a moment: every screen blinks as it goes, and again as it's made anew.
@@ -687,11 +714,12 @@ final class Displays: NSObject {
     private func failed(_ error: Error) {
         fadeIn()  // the alert would wait behind it
         log.error("display change: \(String(describing: error), privacy: .public)")
-        let info = switch error as? Refusal {
-        case .unavailable: tr("off_unavailable")
-        case .code(let code): tr("change_failed_info", ["code": code])
-        case nil: error.localizedDescription
-        }
+        let info =
+            switch error as? Refusal {
+            case .unavailable: tr("off_unavailable")
+            case .code(let code): tr("change_failed_info", ["code": code])
+            case nil: error.localizedDescription
+            }
         delegate.alert(tr("change_failed"), info, tr("ok"))
     }
 
@@ -733,19 +761,19 @@ final class Displays: NSObject {
     /// screen on undoes it, and turning it off again leaves it so.
     private func relight() async {
         #if arch(x86_64)
-        var ids = [CGDirectDisplayID](repeating: 0, count: 32), count: UInt32 = 0
-        guard let displayList, displayList(UInt32(ids.count), &ids, &count) == .success else { return }
-        // Not one unplugged by now: it can't come on, and would no longer be remembered as off.
-        relit.formUnion(off.intersection(ids.prefix(Int(count))).subtracting(airPlay.union(virtual)))
-        guard !relit.isEmpty, !asleep else { return }
-        let mirror = mirroring
-        apply(lit: Set(online()).subtracting(off).union(relit), mirror: mirror)
-        try? await Task.sleep(for: .seconds(2))
-        if asleep { return }  // they go off after the next wake
-        apply(lit: Set(online()).subtracting(off).subtracting(relit), mirror: mirror)
-        relit = []
-        // The built-in stays on if the last other screen was unplugged meanwhile.
-        if !off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { dropAnchor {} }
+            var ids = [CGDirectDisplayID](repeating: 0, count: 32), count: UInt32 = 0
+            guard let displayList, displayList(UInt32(ids.count), &ids, &count) == .success else { return }
+            // Not one unplugged by now: it can't come on, and would no longer be remembered as off.
+            relit.formUnion(off.intersection(ids.prefix(Int(count))).subtracting(airPlay.union(virtual)))
+            guard !relit.isEmpty, !asleep else { return }
+            let mirror = mirroring
+            apply(lit: Set(online()).subtracting(off).union(relit), mirror: mirror)
+            try? await Task.sleep(for: .seconds(2))
+            if asleep { return }  // they go off after the next wake
+            apply(lit: Set(online()).subtracting(off).subtracting(relit), mirror: mirror)
+            relit = []
+            // The built-in stays on if the last other screen was unplugged meanwhile.
+            if !off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { dropAnchor {} }
         #endif
     }
 

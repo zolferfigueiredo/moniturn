@@ -47,40 +47,48 @@ import Testing
 }
 
 @Test func screensAreListedAlphabetically() {
-    let screens = [Screen(id: 5, name: "TV", x: 0, lit: true), Screen(id: 3, name: "DELL U2723QE", x: 3840, lit: true),
-                   Screen(id: 4, name: "DELL U2723QE", x: 1710, lit: false), Screen(id: 1, name: "built-in Retina Display", x: 9000, lit: true)]
+    let screens = [
+        Screen(id: 5, name: "TV", x: 0, lit: true), Screen(id: 3, name: "DELL U2723QE", x: 3840, lit: true),
+        Screen(id: 4, name: "DELL U2723QE", x: 1710, lit: false), Screen(id: 1, name: "built-in Retina Display", x: 9000, lit: true),
+    ]
     #expect(alphabetical(screens).map(\.id) == [1, 4, 3, 5])
 }
 
 @Test func turningScreensOff() {
-    #expect(passes(displays: [1, 2, 3], off: [], mirrors: [:], main: 1, lit: [1], mirror: false)
-        == [[Change(id: 2, enable: false), Change(id: 3, enable: false)]])
+    #expect(
+        passes(displays: [1, 2, 3], off: [], mirrors: [:], main: 1, lit: [1], mirror: false)
+            == [[Change(id: 2, enable: false), Change(id: 3, enable: false)]])
 }
 
 // Off screens come back in a pass of their own, before another goes off.
 @Test func turningScreensBackOn() {
     #expect(passes(displays: [1, 2, 3], off: [3], mirrors: [:], main: 1, lit: [1, 2, 3], mirror: false) == [[Change(id: 3, enable: true)]])
-    #expect(passes(displays: [1, 2, 3], off: [3], mirrors: [:], main: 1, lit: [1, 3], mirror: false)
-        == [[Change(id: 3, enable: true)], [Change(id: 2, enable: false)]])
+    #expect(
+        passes(displays: [1, 2, 3], off: [3], mirrors: [:], main: 1, lit: [1, 3], mirror: false)
+            == [[Change(id: 3, enable: true)], [Change(id: 2, enable: false)]])
 }
 
 @Test func mirroring() {
     #expect(passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [1, 2], mirror: true) == [[Change(id: 2, mirrorOf: 1)]])
-    #expect(passes(displays: [1, 2], off: [], mirrors: [2: 1], main: 1, lit: [1, 2], mirror: false)
-        == [[Change(id: 2, mirrorOf: kCGNullDirectDisplay)]])
+    #expect(
+        passes(displays: [1, 2], off: [], mirrors: [2: 1], main: 1, lit: [1, 2], mirror: false)
+            == [[Change(id: 2, mirrorOf: kCGNullDirectDisplay)]])
     // With the main screen going off, the others mirror the first one left.
-    #expect(passes(displays: [1, 2, 3], off: [], mirrors: [:], main: 1, lit: [2, 3], mirror: true)
-        == [[Change(id: 1, enable: false), Change(id: 3, mirrorOf: 2)]])
+    #expect(
+        passes(displays: [1, 2, 3], off: [], mirrors: [:], main: 1, lit: [2, 3], mirror: true)
+            == [[Change(id: 1, enable: false), Change(id: 3, mirrorOf: 2)]])
 }
 
 // 16 is OpenDisplay's: turned off and on like the others, never mirrored, not even as the main screen.
 @Test func virtualScreensAreNeverMirrored() {
     #expect(passes(displays: [1, 2, 16], off: [], mirrors: [:], main: 1, lit: [1, 2], mirror: false, virtual: [16]) == [[Change(id: 16, enable: false)]])
-    #expect(passes(displays: [1, 2, 16], off: [16], mirrors: [:], main: 16, lit: [1, 2, 16], mirror: true, virtual: [16])
-        == [[Change(id: 16, enable: true)], [Change(id: 2, mirrorOf: 1)]])
+    #expect(
+        passes(displays: [1, 2, 16], off: [16], mirrors: [:], main: 16, lit: [1, 2, 16], mirror: true, virtual: [16])
+            == [[Change(id: 16, enable: true)], [Change(id: 2, mirrorOf: 1)]])
     // With one real screen left there is nothing to mirror.
-    #expect(passes(displays: [1, 2, 16], off: [], mirrors: [2: 1], main: 1, lit: [2, 16], mirror: true, virtual: [16])
-        == [[Change(id: 1, enable: false), Change(id: 2, mirrorOf: kCGNullDirectDisplay)]])
+    #expect(
+        passes(displays: [1, 2, 16], off: [], mirrors: [2: 1], main: 1, lit: [2, 16], mirror: true, virtual: [16])
+            == [[Change(id: 1, enable: false), Change(id: 2, mirrorOf: kCGNullDirectDisplay)]])
 }
 
 // A screen unplugged since the menu opened isn't configured.
@@ -109,8 +117,11 @@ import Testing
 
 @Test func pickerRowsLikeRectangle() {
     let rows = pickerOptions(count: 3, canTurnOff: true)
-    #expect(rows.map { pickerTitle($0, in: .en) } == ["Screen 1 Only", "Screen 2 Only", "Screen 3 Only", "Screens 1 + 2", "Screens 1 + 3",
-                                                "Screens 2 + 3", "Screens 1 + 2 + 3", "Mirror All Screens"])
+    #expect(
+        rows.map { pickerTitle($0, in: .en) } == [
+            "Screen 1 Only", "Screen 2 Only", "Screen 3 Only", "Screens 1 + 2", "Screens 1 + 3",
+            "Screens 2 + 3", "Screens 1 + 2 + 3", "Mirror All Screens",
+        ])
     // Without SkyLight's call nothing can go off: all of them, or mirrored.
     #expect(pickerOptions(count: 2, canTurnOff: false) == [PickerOption(screens: [0, 1], mirror: false), PickerOption(screens: [0, 1], mirror: true)])
     #expect(pickerOptions(count: 1, canTurnOff: true) == [PickerOption(screens: [0], mirror: false)])

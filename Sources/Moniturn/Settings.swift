@@ -109,8 +109,9 @@ struct ShortcutView: NSViewRepresentable {
 final class ShortcutField: NSStackView {
     private let action: HotKeyAction
     private let button = NSButton(title: "", target: nil, action: nil)
-    private let remove = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: tr("remove_shortcut"))!,
-                                  target: nil, action: nil)
+    private let remove = NSButton(
+        image: NSImage(systemSymbolName: "xmark", accessibilityDescription: tr("remove_shortcut"))!,
+        target: nil, action: nil)
     private var recorder: Any?
 
     init(_ action: HotKeyAction) {
@@ -174,7 +175,9 @@ final class ShortcutField: NSStackView {
         if Int(event.keyCode) == kVK_Delete && flags.isEmpty {
             Moniturn.delegate.setShortcut(nil, for: action)
         } else if Int(event.keyCode) != kVK_Escape {
-            let refused = shortcut.key.isEmpty || flags.isDisjoint(with: [.command, .control]) ? tr("shortcut_tip")
+            let refused =
+                shortcut.key.isEmpty || flags.isDisjoint(with: [.command, .control])
+                ? tr("shortcut_tip")
                 : ours.contains(shortcut) || isTaken(shortcut) ? tr("shortcut.taken") : nil
             if let refused {
                 NSSound.beep()
