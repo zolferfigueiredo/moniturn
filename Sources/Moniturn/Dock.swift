@@ -17,10 +17,14 @@ func toggleDockTile() {
     if tiles.contains(where: isThisApp) {
         tiles.removeAll(where: isThisApp)
     } else {
-        tiles.append(["GUID": Int.random(in: 1..<Int(Int32.max)), "tile-type": "file-tile",
-                      "tile-data": ["file-data": ["_CFURLString": Bundle.main.bundleURL.absoluteString, "_CFURLStringType": 15],
-                                    "file-label": Bundle.main.bundleURL.deletingPathExtension().lastPathComponent,
-                                    "file-type": 41]])
+        tiles.append([
+            "GUID": Int.random(in: 1..<Int(Int32.max)), "tile-type": "file-tile",
+            "tile-data": [
+                "file-data": ["_CFURLString": Bundle.main.bundleURL.absoluteString, "_CFURLStringType": 15],
+                "file-label": Bundle.main.bundleURL.deletingPathExtension().lastPathComponent,
+                "file-type": 41,
+            ],
+        ])
     }
     dockPrefs.set(tiles, forKey: "persistent-apps")
     dockPrefs.synchronize()  // written through before the Dock restarts and reads it

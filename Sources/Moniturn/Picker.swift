@@ -23,9 +23,11 @@ nonisolated func pickerOptions(count: Int, canTurnOff: Bool, canMirror: Bool = t
 
 nonisolated func pickerTitle(_ option: PickerOption, in language: Language = .current) -> String {
     let numbers = option.screens.map { String($0 + 1) }
-    return option.mirror ? tr("mirror_all", in: language)
-        : numbers.count == 1 ? tr("only", ["n": numbers[0]], in: language)
-        : tr("several", ["list": numbers.joined(separator: " + ")], in: language)
+    return option.mirror
+        ? tr("mirror_all", in: language)
+        : numbers.count == 1
+            ? tr("only", ["n": numbers[0]], in: language)
+            : tr("several", ["list": numbers.joined(separator: " + ")], in: language)
 }
 
 let screenPicker = ScreenPicker()
@@ -47,18 +49,19 @@ final class ScreenPicker {
         let options = pickerOptions(count: screens.count, canTurnOff: Displays.canTurnOff, canMirror: real.count > 1)
         let current = PickerOption(screens: screens.indices.filter { screens[$0].lit }, mirror: displays.mirroring)
         let rows = options.map { (title: pickerTitle($0), subtitle: ($0.mirror ? real : $0.screens).map { screens[$0].name }.joined(separator: ", ")) }
-        let panel = PickerPanel(rows: rows, selected: options.firstIndex(of: current) ?? 0, screen: screen,
-                                onChoose: { [weak self] index in
-                                    self?.close()
-                                    // The window server only learns the picker is gone once the main thread is next
-                                    // idle, and turning a screen off can hold that thread for seconds (9 on an Intel
-                                    // MacBook Pro): changed at once, the picker stayed frozen on the screen left on.
-                                    Task {
-                                        try? await Task.sleep(for: .milliseconds(100))
-                                        displays.apply(lit: Set(options[index].screens.map { ids[$0] }), mirror: options[index].mirror)
-                                    }
-                                },
-                                onCancel: { [weak self] in self?.close() })
+        let panel = PickerPanel(
+            rows: rows, selected: options.firstIndex(of: current) ?? 0, screen: screen,
+            onChoose: { [weak self] index in
+                self?.close()
+                // The window server only learns the picker is gone once the main thread is next
+                // idle, and turning a screen off can hold that thread for seconds (9 on an Intel
+                // MacBook Pro): changed at once, the picker stayed frozen on the screen left on.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(100))
+                    displays.apply(lit: Set(options[index].screens.map { ids[$0] }), mirror: options[index].mirror)
+                }
+            },
+            onCancel: { [weak self] in self?.close() })
         self.panel = panel
         badges = NSScreen.screens.compactMap { screen in
             screen.displayID.flatMap { ids.firstIndex(of: $0) }.map { NumberBadge(number: $0 + 1, screen: screen) }
@@ -126,8 +129,10 @@ private final class PickerPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
-    init(rows items: [(title: String, subtitle: String)], selected: Int, screen: NSScreen,
-         onChoose: @escaping (Int) -> Void, onCancel: @escaping () -> Void) {
+    init(
+        rows items: [(title: String, subtitle: String)], selected: Int, screen: NSScreen,
+        onChoose: @escaping (Int) -> Void, onCancel: @escaping () -> Void
+    ) {
         self.onChoose = onChoose
         self.onCancel = onCancel
         let listHeight = CGFloat(items.count) * Self.rowHeight
@@ -156,8 +161,10 @@ private final class PickerPanel: NSPanel {
         container.layer?.cornerCurve = .continuous
         container.layer?.masksToBounds = true
 
-        let scrollView = NSScrollView(frame: NSRect(x: Self.padding, y: Self.padding,
-                                                    width: size.width - Self.padding * 2, height: size.height - Self.padding * 2))
+        let scrollView = NSScrollView(
+            frame: NSRect(
+                x: Self.padding, y: Self.padding,
+                width: size.width - Self.padding * 2, height: size.height - Self.padding * 2))
         scrollView.drawsBackground = false
         scrollView.scrollerStyle = .overlay
         // No scroll bar, and no room kept for one, unless the list is cut off.
@@ -166,9 +173,10 @@ private final class PickerPanel: NSPanel {
         let list = FlippedView(frame: NSRect(x: 0, y: 0, width: scrollView.contentSize.width, height: listHeight))
         for (index, item) in items.enumerated() {
             // Hovering selects without scrolling: scrolling to the row under the pointer fights every scroll.
-            let row = PickerRow(title: item.title, subtitle: item.subtitle,
-                                onHover: { [weak self] in self?.select(index, scroll: false) },
-                                onClick: { [weak self] in self?.onChoose(index) })
+            let row = PickerRow(
+                title: item.title, subtitle: item.subtitle,
+                onHover: { [weak self] in self?.select(index, scroll: false) },
+                onClick: { [weak self] in self?.onChoose(index) })
             row.frame = NSRect(x: 0, y: CGFloat(index) * Self.rowHeight, width: list.frame.width, height: Self.rowHeight)
             list.addSubview(row)
             rows.append(row)

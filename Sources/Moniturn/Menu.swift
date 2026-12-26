@@ -76,8 +76,9 @@ extension AppDelegate {
         menu.addItem(.separator())
 
         // Registering from anywhere else (a build folder in /tmp) would point the login item at a bundle that disappears.
-        action(tr("login"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled,
-               enabled: Bundle.main.bundlePath.hasPrefix("/Applications/"))
+        action(
+            tr("login"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled,
+            enabled: Bundle.main.bundlePath.hasPrefix("/Applications/"))
         action(tr("dock"), #selector(toggleDock), on: inDock())
         menu.addItem(.separator())
         action(tr("about"), #selector(showAbout)).image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: nil)
@@ -128,7 +129,8 @@ extension AppDelegate {
     func rotateScreenUnderPointer() {
         var id = CGDirectDisplayID(), count: UInt32 = 0
         guard let point = CGEvent(source: nil)?.location, CGGetDisplaysWithPoint(point, 1, &id, &count) == .success,
-              count == 1, displays.canRotate(id) else { return NSSound.beep() }
+            count == 1, displays.canRotate(id)
+        else { return NSSound.beep() }
         displays.rotate(id, to: nextRotation(Int(CGDisplayRotation(id))))
     }
 
