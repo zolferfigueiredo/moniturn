@@ -264,6 +264,10 @@ func isPlaceholder(_ id: CGDirectDisplayID) -> Bool {
     return false
 }
 
+/// Whether CGDisplayIsBuiltin's answer is a yes. For an ID macOS no longer knows, a screen unplugged while off here, an
+/// Intel Mac answers 0xFFFFFFFF.
+nonisolated func isBuiltIn(answer: boolean_t) -> Bool { answer == 1 }
+
 /// No public call rotates a screen. IOKit's kIOFBSetTransform needs an IOFramebuffer, which Apple silicon doesn't
 /// have; MonitorPanel's MPDisplay is what System Settings itself calls, on both chips (so does displayplacer).
 private func panelDisplay(_ id: CGDirectDisplayID) -> (manager: NSObject, display: NSObject)? {
@@ -283,6 +287,9 @@ final class Displays: NSObject {
 
     /// The screens this app turned off. They leave the online list, so they are remembered here.
     private var off = Set<CGDirectDisplayID>()
+    /// Kept from while it's on: macOS may not know its ID while it's off here.
+    private var builtInID: CGDirectDisplayID?
+    private var builtInIsOff: Bool { builtInID.map(off.contains) ?? false }
     /// Kept by ID, for the ones that are off.
     private var airPlay = Set<CGDirectDisplayID>(), virtual = Set<CGDirectDisplayID>()
     private var blackout: Task<Void, Never>?
@@ -515,6 +522,7 @@ final class Displays: NSObject {
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
         CGGetOnlineDisplayList(count, &ids, &count)
         ids = ids.prefix(Int(count)).filter { $0 != anchor?.displayID && !isPlaceholder($0) }
+        builtInID = ids.first { isBuiltIn(answer: CGDisplayIsBuiltin($0)) } ?? builtInID
         let mirrored = Set(ids.map(CGDisplayMirrorsDisplay))
         return ids.filter { (mirrored.contains($0) && isVirtual($0)) == locked }
     }
@@ -590,7 +598,7 @@ final class Displays: NSObject {
             displays: Array(all.subtracting(resting)), off: returning, mirrors: mirrors, main: CGMainDisplayID(), lit: lit,
             mirror: mirror, virtual: virtual)
         let bringsBack = !returning.isEmpty
-        let builtIn = all.first { CGDisplayIsBuiltin($0) != 0 }
+        let builtIn = builtInID.flatMap { all.contains($0) ? $0 : nil }
         let dimming = builtIn.flatMap {
             brightnessChange(wasOn: online.contains($0) && !off.contains($0), isOn: lit.contains($0), saved: savedBrightness != nil)
         }
@@ -751,7 +759,7 @@ final class Displays: NSObject {
             screensChanged()
             await relight()
             // Waking powers every screen up, the ones that are off here too.
-            if off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { setPanelPower(on: false) }
+            if builtInIsOff { setPanelPower(on: false) }
             keepAsleep()
         }
     }
@@ -773,7 +781,7 @@ final class Displays: NSObject {
             apply(lit: Set(online()).subtracting(off).subtracting(relit), mirror: mirror)
             relit = []
             // The built-in stays on if the last other screen was unplugged meanwhile.
-            if !off.contains(where: { CGDisplayIsBuiltin($0) != 0 }) { dropAnchor {} }
+            if !builtInIsOff { dropAnchor {} }
         #endif
     }
 

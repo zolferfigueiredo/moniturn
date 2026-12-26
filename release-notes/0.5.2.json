@@ -1,0 +1,16 @@
+{
+  "version": "0.5.2",
+  "date": "2026-12-26",
+  "de": ["Auf Intel-Macs wird der eingebaute Bildschirm nach dem Ruhezustand nicht mehr schwarz, wenn ein ausgeschalteter Bildschirm inzwischen abgesteckt wurde."],
+  "en": ["On Intel Macs, the built-in screen no longer goes black after sleep when a screen you turned off was unplugged."],
+  "es": ["En los Mac con Intel, la pantalla integrada ya no se queda en negro tras el reposo cuando has desconectado una pantalla que estaba apagada."],
+  "fr": ["Sur les Mac Intel, l’écran intégré ne devient plus noir après la veille quand un écran que vous aviez éteint a été débranché."],
+  "it": ["Sui Mac Intel, lo schermo integrato non diventa più nero dopo lo stop quando uno schermo che avevi spento è stato scollegato."],
+  "ja": ["Intel 搭載の Mac で、オフにした画面のケーブルを抜いたあと、スリープ解除後に内蔵画面が黒くなる問題を修正しました。"],
+  "ko": ["Intel Mac에서 꺼 둔 화면의 케이블을 뽑은 뒤 잠자기에서 깨어나면 내장 화면이 검게 변하던 문제를 해결했습니다."],
+  "pl": ["Na Macach z procesorem Intel wbudowany ekran nie pozostaje już czarny po uśpieniu, gdy wyłączony wcześniej ekran został odłączony."],
+  "pt": ["Em Macs com Intel, a tela integrada não fica mais preta depois do repouso quando uma tela que você desligou foi desconectada."],
+  "ru": ["На Mac с процессором Intel встроенный экран больше не становится чёрным после сна, если выключенный экран был отсоединён."],
+  "uk": ["На Mac із процесором Intel вбудований екран більше не стає чорним після сну, якщо вимкнений екран було від’єднано."],
+  "zh": ["在 Intel Mac 上，拔掉已关闭的屏幕后，唤醒时内置屏幕不再黑屏。"]
+}
