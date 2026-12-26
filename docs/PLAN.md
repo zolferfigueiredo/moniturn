@@ -67,12 +67,12 @@ Sources are read from the other projects; none of them is changed.
 | `Settings.swift` (tabs + shortcut field) | ClaudioStat `Settings.swift` + TheeJ `ShortcutField` |
 | `Shortcuts.swift` (Carbon hotkey, no Accessibility prompt) | `~/www/theej/Sources/TheeJ/Shortcuts.swift` |
 | `Language.swift`, `Strings/{de,en,es,fr,it,ja,ko,pl,pt,ru,uk,zh}.swift` | ClaudioStat |
-| `Icon/make-icon.swift`, `Icon/make-dmg-background.swift`, `dmg/layout.sh` | ClaudioStat, new green drawing |
-| `build.sh`, `release.sh`, `run.sh`, `.github/workflows/{ci,release}.yml` | ClaudioStat |
+| `Icon/make-icon.swift`, `Icon/make-dmg-background.swift`, `scripts/dmg-layout.sh` | ClaudioStat, new green drawing |
+| `scripts/build.sh`, `scripts/release.sh`, `run.sh`, `.github/workflows/{ci,release}.yml` | ClaudioStat |
 | `Casks/moniturn.rb`, README, LICENSE, `.githooks/pre-commit`, `.github/*` templates | ClaudioStat |
 | `Tests/MoniturnTests/{Displays,Language,Update,Icon}Tests.swift` | ClaudioStat + new display tests |
 
-The update check, `release.sh`, the workflows and the cask name `zolferfigueiredo/moniturn`, as the standard
+The update check, `scripts/release.sh`, the workflows and the cask name `zolferfigueiredo/moniturn`, as the standard
 wants. They do nothing until that repo exists; no repo is created now.
 
 Display tests: empty slot filtered out, same-name screens get distinct labels, last lit screen can't go off,
