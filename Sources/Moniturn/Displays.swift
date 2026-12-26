@@ -186,7 +186,7 @@ nonisolated func powerMessage(on: Bool) -> [UInt8] {
 }
 
 /// Puts a screen that isn't built in to sleep, or wakes it. An Intel Mac stops the picture of one turned off here but
-/// not its signal, so it stayed lit, all black (a Dell U2719DC on HDMI). A screen that doesn't know the message stays so.
+/// not its signal, so it stayed lit, all black (seen on HDMI). A screen that doesn't know the message stays so.
 private func setScreenPower(on: Bool, at framebuffer: String) {
     #if arch(x86_64)
         let port = IORegistryEntryCopyFromPath(kIOMainPortDefault, framebuffer as CFString)
