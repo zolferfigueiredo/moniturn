@@ -2,6 +2,12 @@
 # Builds a debug Moniturn.app in .cache/run and opens it, quitting any running copy first.
 set -euo pipefail
 cd "$(dirname "$0")"
+# core.hooksPath is local config and does not survive a clone, so point it at the versioned
+# hooks (.githooks/pre-commit blocks commits to main) the first time anyone runs this.
+if [[ -d .git && -d .githooks && "$(git config --get core.hooksPath || true)" != ".githooks" ]]; then
+    git config core.hooksPath .githooks
+    echo "Enabled the repository git hooks."
+fi
 
 WORK="$PWD/.cache/run"
 export TMPDIR="$WORK/tmp" SWIFTPM_MODULECACHE_OVERRIDE="$WORK/modules" CLANG_MODULE_CACHE_PATH="$WORK/modules"
