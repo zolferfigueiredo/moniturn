@@ -10,7 +10,7 @@ every choice beeped, and the list fought his scrolling. Display Mode becomes a s
 Everything is written to `~/www/moniturn`. Rectangle (the repo, the fork, the worktrees) is not changed.
 No GitHub repo, remote, push or PR in this plan.
 
-## Root cause (proved on this Mac, M4 MacBook Air, Dells unplugged)
+## Root cause (proved on this Mac, M4 MacBook Air, external screens unplugged)
 
 The trigger is the sleep fix, commit 3f7e8b2 (`displays()` in Rectangle's `DisplayMode.swift`).
 
@@ -48,7 +48,7 @@ The trigger is the sleep fix, commit 3f7e8b2 (`displays()` in Rectangle's `Displ
 
 - The screen list = online displays + displays Moniturn itself turned off. Never the raw slot list.
 - After sleep, an offline ID from `SLSGetDisplayList` counts only if it is a real display (non-zero vendor or
-  model, or a UUID). Empty slots report none of these. To confirm on a Dell turned off (verification step 2).
+  model, or a UUID). Empty slots report none of these. To confirm on an external screen turned off (verification step 2).
 - Names come from `NSScreen.localizedName`, kept per display ID and never wiped while a screen is off.
   Two screens with the same name get "(left)" / "(right)" by position.
 - The last lit screen can't be turned off. A closed lid's built-in screen isn't listed.
@@ -88,13 +88,13 @@ menu choice to configuration mapping.
 ## Verification
 
 1. `swift test` passes.
-2. With both Dells plugged in, a throwaway probe (in the session scratchpad) turns one Dell off
+2. With both external screens plugged in, a throwaway probe (in the session scratchpad) turns one off
    (`.forAppOnly`) and prints its vendor, model and UUID, to confirm the after-sleep rule. Quitting the probe
-   brings the Dell back.
-3. Dells unplugged: the menu lists only the built-in screen, no phantom slots, and ⌘⌥P opens the picker.
-4. Both Dells: real names; turn one off and on; mirror; "Turn all screens on".
-5. Turn a Dell off, sleep the Mac, wake it, turn the Dell back on from the menu.
-6. Quit Moniturn while a Dell is off: the Dell comes back.
+   brings it back.
+3. External screens unplugged: the menu lists only the built-in screen, no phantom slots, and ⌘⌥P opens the picker.
+4. Both external screens: real names; turn one off and on; mirror; "Turn all screens on".
+5. Turn an external screen off, sleep the Mac, wake it, turn that screen back on from the menu.
+6. Quit Moniturn while an external screen is off: it comes back.
 7. `footprint -p Moniturn` idle at about 10 to 15 MB, no growth after opening Settings and About 3 times.
 
 ## Not in this plan

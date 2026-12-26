@@ -90,26 +90,33 @@ nonisolated struct Change: Equatable {
     let id: CGDirectDisplayID
     var enable: Bool?
     var mirrorOf: CGDirectDisplayID?
+    var origin: CGPoint?
 }
 
 /// The configurations that turn `lit` on and every other display off, mirrored to one of them when `mirror`.
 /// Screens that are off come back first, in a pass of their own. The `virtual` ones mirror nothing: the app that draws one
 /// couldn't capture it then.
+/// Turning off a screen that isn't the main one changes nothing for the one left, so macOS doesn't announce the change, and
+/// the Dock leaves its wallpaper over the other's. Moved far away as it goes, it is announced. `places` has where each
+/// screen is, or was before it was moved: macOS brings it back where it was moved to.
 nonisolated func passes(
     displays: [CGDirectDisplayID], off: Set<CGDirectDisplayID>, mirrors: [CGDirectDisplayID: CGDirectDisplayID],
     main: CGDirectDisplayID, lit wanted: Set<CGDirectDisplayID>, mirror: Bool,
-    virtual: Set<CGDirectDisplayID> = []
+    virtual: Set<CGDirectDisplayID> = [], places: [CGDirectDisplayID: CGPoint] = [:]
 ) -> [[Change]] {
     let lit = wanted.intersection(displays)
-    var passes: [[Change]] = off.isEmpty ? [] : [off.sorted().map { Change(id: $0, enable: true) }]
+    var passes: [[Change]] = off.isEmpty ? [] : [off.sorted().map { Change(id: $0, enable: true, origin: places[$0]) }]
     let mirrored = lit.subtracting(virtual)
     let master = mirrored.contains(main) ? main : mirrored.min() ?? main
     let last = displays.sorted().compactMap { id -> Change? in
         let on = lit.contains(id)
         let mirrorOf = mirror && on && mirrored.count > 1 && id != master ? master : kCGNullDirectDisplay
+        let mirrors = mirrors[id, default: kCGNullDirectDisplay]
+        // With more left on, the main one, which places are counted from, could change before it comes back.
+        let moves = !on && lit.count == 1 && id != main && mirrors == kCGNullDirectDisplay && !virtual.contains(id)
         let change = Change(
-            id: id, enable: on ? nil : false,
-            mirrorOf: virtual.contains(id) || mirrors[id, default: kCGNullDirectDisplay] == mirrorOf ? nil : mirrorOf)
+            id: id, enable: on ? nil : false, mirrorOf: virtual.contains(id) || mirrors == mirrorOf ? nil : mirrorOf,
+            origin: moves ? places[id].map { CGPoint(x: $0.x + 10000, y: $0.y + 10000) } : nil)
         return change.enable == nil && change.mirrorOf == nil ? nil : change
     }
     if !last.isEmpty { passes.append(last) }
@@ -179,7 +186,7 @@ nonisolated func powerMessage(on: Bool) -> [UInt8] {
 }
 
 /// Puts a screen that isn't built in to sleep, or wakes it. An Intel Mac stops the picture of one turned off here but
-/// not its signal, so it stayed lit, all black (a Dell U2719DC on HDMI). A screen that doesn't know the message stays so.
+/// not its signal, so it stayed lit, all black (seen on HDMI). A screen that doesn't know the message stays so.
 private func setScreenPower(on: Bool, at framebuffer: String) {
     #if arch(x86_64)
         let port = IORegistryEntryCopyFromPath(kIOMainPortDefault, framebuffer as CFString)
@@ -290,6 +297,8 @@ final class Displays: NSObject {
     /// Kept from while it's on: macOS may not know its ID while it's off here.
     private var builtInID: CGDirectDisplayID?
     private var builtInIsOff: Bool { builtInID.map(off.contains) ?? false }
+    /// Where each screen that was moved as it went off was before (see passes), on Intel Macs.
+    private var moved: [CGDirectDisplayID: CGPoint] = [:]
     /// Kept by ID, for the ones that are off.
     private var airPlay = Set<CGDirectDisplayID>(), virtual = Set<CGDirectDisplayID>()
     private var blackout: Task<Void, Never>?
@@ -594,9 +603,13 @@ final class Displays: NSObject {
         // Off, and staying off: brought back for a moment like the others, a TV or a tablet would freeze on that picture.
         let resting = off.subtracting(lit).intersection(airPlay.union(virtual))
         let returning = off.subtracting(resting)
+        var places = moved
+        #if arch(x86_64)
+            for id in online where !off.contains(id) && !airPlay.contains(id) { places[id] = CGDisplayBounds(id).origin }
+        #endif
         let steps = passes(
             displays: Array(all.subtracting(resting)), off: returning, mirrors: mirrors, main: CGMainDisplayID(), lit: lit,
-            mirror: mirror, virtual: virtual)
+            mirror: mirror, virtual: virtual, places: places)
         let bringsBack = !returning.isEmpty
         let builtIn = builtInID.flatMap { all.contains($0) ? $0 : nil }
         let dimming = builtIn.flatMap {
@@ -649,11 +662,13 @@ final class Displays: NSObject {
                     }
                     return failed(error)
                 }
-                for id in returning { try? configure([Change(id: id, enable: true)], someStayOff: !resting.isEmpty) }
+                for id in returning { try? configure([Change(id: id, enable: true, origin: moved[id])], someStayOff: !resting.isEmpty) }
                 off = resting
+                moved = [:]
                 return apply(lit: lit, mirror: mirror, blackedOut: blackedOut)
             }
             if index == 0, bringsBack { off = resting }
+            moved = places.filter { id, _ in pass.contains { $0.id == id && $0.enable == false && $0.origin != nil } }
         }
         off = all.subtracting(lit)
         if dimming == .dim { setPanelPower(on: false) }
@@ -710,6 +725,7 @@ final class Displays: NSObject {
                     try check(setEnabled(config, change.id, enable))
                 }
                 if let mirrorOf = change.mirrorOf { try check(CGConfigureDisplayMirrorOfDisplay(config, change.id, mirrorOf)) }
+                if let origin = change.origin { try check(CGConfigureDisplayOrigin(config, change.id, Int32(origin.x), Int32(origin.y))) }
             }
         } catch {
             CGCancelDisplayConfiguration(config)

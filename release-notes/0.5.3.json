@@ -1,0 +1,16 @@
+{
+  "version": "0.5.3",
+  "date": "2026-12-26",
+  "de": ["Auf Intel-Macs zeigt der eingebaute Bildschirm wieder sein eigenes Hintergrundbild, wenn du den externen Bildschirm ausschaltest, statt eines vergrößerten Ausschnitts.", "Auf Intel-Macs geht ein externer Bildschirm jetzt in etwa einer Sekunde aus, statt Moniturn rund 9 Sekunden lang zu blockieren."],
+  "en": ["On Intel Macs, the built-in screen keeps its own wallpaper when you turn the external screen off, instead of a magnified part of it.", "On Intel Macs, turning an external screen off now takes about a second, instead of freezing Moniturn for about 9."],
+  "es": ["En los Mac con Intel, la pantalla integrada conserva su propio fondo cuando apagas la pantalla externa, en vez de mostrar una parte ampliada.", "En los Mac con Intel, apagar una pantalla externa ahora tarda alrededor de un segundo, en vez de bloquear Moniturn unos 9."],
+  "fr": ["Sur les Mac Intel, l’écran intégré garde son propre fond d’écran quand vous éteignez l’écran externe, au lieu d’en afficher une partie agrandie.", "Sur les Mac Intel, éteindre un écran externe prend désormais environ une seconde, au lieu de bloquer Moniturn pendant environ 9."],
+  "it": ["Sui Mac Intel, lo schermo integrato mantiene il proprio sfondo quando spegni lo schermo esterno, invece di mostrarne una parte ingrandita.", "Sui Mac Intel, spegnere uno schermo esterno ora richiede circa un secondo, invece di bloccare Moniturn per circa 9."],
+  "ja": ["Intel 搭載の Mac で、外部画面をオフにしたとき、内蔵画面の壁紙の一部が拡大されて表示される問題を修正しました。", "Intel 搭載の Mac で、外部画面をオフにするとき、Moniturn が約 9 秒間固まらず、約 1 秒で終わるようになりました。"],
+  "ko": ["Intel Mac에서 외장 화면을 끌 때 내장 화면의 배경 화면 일부가 확대되어 보이던 문제를 해결했습니다.", "Intel Mac에서 외장 화면을 끌 때 Moniturn이 약 9초 동안 멈추지 않고 이제 약 1초 만에 끝납니다."],
+  "pl": ["Na Macach z procesorem Intel wbudowany ekran zachowuje własną tapetę po wyłączeniu ekranu zewnętrznego, zamiast pokazywać jej powiększony fragment.", "Na Macach z procesorem Intel wyłączenie ekranu zewnętrznego trwa teraz około sekundy, zamiast blokować Moniturn na około 9 sekund."],
+  "pt": ["Em Macs com Intel, a tela integrada mantém o próprio papel de parede quando você desliga a tela externa, em vez de mostrar uma parte ampliada.", "Em Macs com Intel, desligar uma tela externa agora leva cerca de um segundo, em vez de travar o Moniturn por cerca de 9."],
+  "ru": ["На Mac с процессором Intel встроенный экран сохраняет свои обои, когда вы выключаете внешний экран, а не показывает их увеличенную часть.", "На Mac с процессором Intel выключение внешнего экрана теперь занимает около секунды, а не блокирует Moniturn примерно на 9 секунд."],
+  "uk": ["На Mac із процесором Intel вбудований екран зберігає власні шпалери, коли ви вимикаєте зовнішній екран, а не показує їх збільшену частину.", "На Mac із процесором Intel вимкнення зовнішнього екрана тепер триває близько секунди, а не блокує Moniturn приблизно на 9 секунд."],
+  "zh": ["在 Intel Mac 上，关闭外接屏幕后，内置屏幕会保持自己的壁纸，不再显示放大的局部。", "在 Intel Mac 上，关闭外接屏幕现在只需约 1 秒，不再让 Moniturn 卡住约 9 秒。"]
+}

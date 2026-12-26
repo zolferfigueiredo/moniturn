@@ -8,7 +8,7 @@ import Testing
     #expect(!isRealDisplay(vendor: 0, model: 0))
 }
 
-// An Intel MacBook Pro (2015) with a Dell plugged in: the built-in screen, the Dell, then six empty slots, which
+// An Intel MacBook Pro (2015) with a screen plugged in: the built-in one, that one, then six empty slots, which
 // Core Graphics answers 0xFFFFFFFF for.
 @Test func emptySlotsAreNotScreensOnIntel() {
     #expect(isRealDisplay(vendor: 1552, model: 41001))
@@ -16,14 +16,14 @@ import Testing
     #expect(!isRealDisplay(vendor: 0xFFFF_FFFF, model: 0xFFFF_FFFF))
 }
 
-// 0x003f003e is what WindowServer renamed a Dell to when it was unplugged from an Intel MacBook Pro left with no other
+// 0x003f003e is what WindowServer renamed a screen to when it was unplugged from an Intel MacBook Pro left with no other
 // screen on: online, but nothing CoreDisplay knows about.
 @MainActor @Test func aDisplayCoreDisplayKnowsNothingAboutIsAPlaceholder() {
     #expect(isPlaceholder(0x003F_003E))
     #expect(!isPlaceholder(CGMainDisplayID()))
 }
 
-// An Intel MacBook Pro answered 0xFFFFFFFF for a Dell unplugged while it was off here. Read as a yes, that powered the
+// An Intel MacBook Pro answered 0xFFFFFFFF for a screen unplugged while it was off here. Read as a yes, that powered the
 // built-in panel down after a sleep, with no other screen on.
 @Test func aScreenThatIsGoneIsNotTheBuiltIn() {
     #expect(!isBuiltIn(answer: boolean_t(truncatingIfNeeded: 0xFFFF_FFFF)))
@@ -31,7 +31,7 @@ import Testing
     #expect(isBuiltIn(answer: 1))
 }
 
-// What CoreDisplay says of a Dell on a cable, a TV on AirPlay and OpenDisplay's screen on an M4 MacBook Air.
+// What CoreDisplay says of a screen on a cable, a TV on AirPlay and OpenDisplay's screen on an M4 MacBook Air.
 @Test func onlyOtherAppsScreensAreVirtual() {
     #expect(!isVirtual(["IODisplayLocation": "IOService:/AppleARMPE/arm-io", "kCGDisplayIsAirPlay": 0, "kCGDisplayIsVirtualDevice": 0]))
     #expect(!isVirtual(["kCGDisplayIsAirPlay": 1, "kCGDisplayIsVirtualDevice": 1]))
@@ -48,16 +48,16 @@ import Testing
 
 @Test func screensOfOneModelAreToldApart() {
     let built = Screen(id: 1, name: "Built-in Retina Display", x: 0, lit: true)
-    let dells = [Screen(id: 3, name: "DELL U2723QE", x: 3840, lit: true), Screen(id: 2, name: "DELL U2723QE", x: 1710, lit: false)]
-    #expect(labels([built] + dells, in: .en) == [1: "Built-in Retina Display", 2: "DELL U2723QE (left)", 3: "DELL U2723QE (right)"])
-    let three = dells + [Screen(id: 4, name: "DELL U2723QE", x: 0, lit: true)]
-    #expect(labels(three, in: .en) == [4: "DELL U2723QE (1)", 2: "DELL U2723QE (2)", 3: "DELL U2723QE (3)"])
+    let twins = [Screen(id: 3, name: "External Screen", x: 3840, lit: true), Screen(id: 2, name: "External Screen", x: 1710, lit: false)]
+    #expect(labels([built] + twins, in: .en) == [1: "Built-in Retina Display", 2: "External Screen (left)", 3: "External Screen (right)"])
+    let three = twins + [Screen(id: 4, name: "External Screen", x: 0, lit: true)]
+    #expect(labels(three, in: .en) == [4: "External Screen (1)", 2: "External Screen (2)", 3: "External Screen (3)"])
 }
 
 @Test func screensAreListedAlphabetically() {
     let screens = [
-        Screen(id: 5, name: "TV", x: 0, lit: true), Screen(id: 3, name: "DELL U2723QE", x: 3840, lit: true),
-        Screen(id: 4, name: "DELL U2723QE", x: 1710, lit: false), Screen(id: 1, name: "built-in Retina Display", x: 9000, lit: true),
+        Screen(id: 5, name: "TV", x: 0, lit: true), Screen(id: 3, name: "External Screen", x: 3840, lit: true),
+        Screen(id: 4, name: "External Screen", x: 1710, lit: false), Screen(id: 1, name: "built-in Retina Display", x: 9000, lit: true),
     ]
     #expect(alphabetical(screens).map(\.id) == [1, 4, 3, 5])
 }
@@ -99,6 +99,31 @@ import Testing
             == [[Change(id: 1, enable: false), Change(id: 2, mirrorOf: kCGNullDirectDisplay)]])
 }
 
+// The Dock left a screen's wallpaper over the built-in one of an Intel MacBook Pro, unless that screen also moved as it went
+// off. It then came back where it had been moved to.
+@Test func aScreenIsMovedAsItGoesOffAndPutBackAsItComesOn() {
+    let places: [CGDirectDisplayID: CGPoint] = [1: .zero, 2: CGPoint(x: 1280, y: -640)]
+    #expect(
+        passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [1], mirror: false, places: places)
+            == [[Change(id: 2, enable: false, origin: CGPoint(x: 11280, y: 9360))]])
+    #expect(
+        passes(displays: [1, 2], off: [2], mirrors: [:], main: 1, lit: [1, 2], mirror: false, places: places)
+            == [[Change(id: 2, enable: true, origin: CGPoint(x: 1280, y: -640))]])
+}
+
+// With the main screen going off the others move anyway, a mirror has no place of its own, and with two left on the main
+// one can change before it comes back.
+@Test func onlyAScreenThatLeavesTheMainOneAloneIsMoved() {
+    let places: [CGDirectDisplayID: CGPoint] = [1: .zero, 2: CGPoint(x: 1280, y: 0), 3: CGPoint(x: 3840, y: 0)]
+    #expect(passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [2], mirror: false, places: places) == [[Change(id: 1, enable: false)]])
+    #expect(
+        passes(displays: [1, 2], off: [], mirrors: [2: 1], main: 1, lit: [1], mirror: false, places: places)
+            == [[Change(id: 2, enable: false, mirrorOf: kCGNullDirectDisplay)]])
+    #expect(
+        passes(displays: [1, 2, 3], off: [], mirrors: [:], main: 1, lit: [1, 2], mirror: false, places: places)
+            == [[Change(id: 3, enable: false)]])
+}
+
 // A screen unplugged since the menu opened isn't configured.
 @Test func screensThatAreGoneAreLeftOut() {
     #expect(passes(displays: [1, 2], off: [], mirrors: [:], main: 1, lit: [1, 2, 9], mirror: false).isEmpty)
@@ -113,7 +138,7 @@ import Testing
     #expect(keepingOneOn([], displays: [], off: [], main: 1).isEmpty)
 }
 
-// The bytes a Dell U2719DC slept and woke to.
+// The bytes an external screen slept and woke to.
 @Test func powerMessages() {
     #expect(powerMessage(on: false) == [0x51, 0x84, 0x03, 0xD6, 0, 4, 0x6A])
     #expect(powerMessage(on: true) == [0x51, 0x84, 0x03, 0xD6, 0, 1, 0x6F])
@@ -145,7 +170,7 @@ import Testing
     #expect(anchorStep(turningOff: false, turningOn: false, othersStayOn: true, othersPluggedIn: true, anchored: true) == nil)
 }
 
-// Dell only, then built-in only: the Dell is going off but still plugged in, so the hidden screen goes first.
+// External only, then built-in only: the external one is going off but still plugged in, so the hidden screen goes first.
 @Test func theHiddenScreenGoesFirstWhileAnotherScreenIsPluggedIn() {
     #expect(anchorStep(turningOff: false, turningOn: true, othersStayOn: false, othersPluggedIn: true, anchored: true) == .dropFirst)
 }
