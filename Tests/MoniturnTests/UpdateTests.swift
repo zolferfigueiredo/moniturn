@@ -75,3 +75,29 @@ func newerVersion(remote: String, local: String, expected: Bool) {
     #expect(icon.value(forKey: "preferredImageVisibility") as? Int == 1)
     #expect(parent.value(forKey: "preferredImageVisibility") as? Int == 0)  // no image, left to AppKit
 }
+
+@Test(arguments: [true, false])
+func betaSwitchStaysInTheRelease(on: Bool) {
+    let suite = "MoniturnTests.betaSwitch.\(on)", defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    rememberBeta("0.12.0-widgets-beta.1", in: defaults)  // a beta's first launch
+    #expect(checksBetas(defaults))
+    defaults.set(on, forKey: "checkBetas")  // About's switch
+    for version in ["0.12.0", "0.13.0-widgets-beta.1"] { rememberBeta(version, in: defaults) }
+    #expect(defaults.object(forKey: "checkBetas") != nil && checksBetas(defaults) == on)
+}
+
+@Test func whoNeverRanABetaIsNotOfferedOne() {
+    let suite = "MoniturnTests.noBeta", defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    rememberBeta("0.12.0", in: defaults)
+    #expect(defaults.object(forKey: "checkBetas") == nil && !checksBetas(defaults))
+}
+
+@Test func betaAndReleaseAreOfferedTheNext() {
+    let newest = { (tags: String) in newestVersion(inReleases: Data(tags.utf8)) }
+    #expect(newest(#"[{"tag_name": "v0.13.0-widgets-beta.1"}, {"tag_name": "v0.12.0"}]"#) == "0.13.0-widgets-beta.1")
+    #expect(isNewer("0.13.0-widgets-beta.1", than: "0.12.0"))  // a release with the switch on
+    #expect(newest(#"[{"tag_name": "v0.12.0"}, {"tag_name": "v0.12.0-widgets-beta.1"}]"#) == "0.12.0")
+    #expect(isNewer("0.12.0", than: "0.12.0-widgets-beta.1"))  // a beta, its release
+}

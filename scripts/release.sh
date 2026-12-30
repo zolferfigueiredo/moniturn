@@ -20,7 +20,7 @@ if gh release view "v$VERSION" -R zolferfigueiredo/moniturn >/dev/null 2>&1; the
   exit 0
 fi
 # A version with a "-", 0.12.0-widgets-beta.1, is a beta: a pre-release, which GitHub never calls latest, so neither the
-# app's update check (unless it runs a beta) nor the website or the cask offer it. A beta branch publishes betas only.
+# app's update check (unless it ran a beta) nor the website or the cask offer it. A beta branch publishes betas only.
 PRERELEASE=false
 case $VERSION in *-*) PRERELEASE=true ;; esac
 case "${GITHUB_REF_NAME:-}" in *-beta)

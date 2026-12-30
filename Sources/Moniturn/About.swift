@@ -19,7 +19,8 @@ struct AboutView: View {
             .font(.subheadline)
             .padding(.vertical, 6)
             Text(tr("version", ["version": version]))
-            if isBeta(version) {
+            // Only a beta stores it, and nothing removes it (rememberBeta).
+            if UserDefaults.standard.object(forKey: "checkBetas") != nil {
                 Toggle(tr("check_betas"), isOn: $checkBetas)
                     .toggleStyle(.switch)
                     .controlSize(.mini)

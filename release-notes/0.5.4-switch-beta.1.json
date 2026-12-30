@@ -1,0 +1,16 @@
+{
+  "version": "0.5.4-switch-beta.1",
+  "date": "2026-12-30",
+  "de": ["„Nach Betaversionen suchen“ bleibt jetzt in Über, so wie du es eingestellt hast, auch nach dem Wechsel von einer Beta zu einer finalen Version."],
+  "en": ["Check for beta releases now stays in About, as you set it, after you move from a beta to a final version."],
+  "es": ["Buscar versiones beta ahora se queda en Acerca de, tal como lo dejaste, cuando pasas de una beta a una versión final."],
+  "fr": ["Rechercher les versions bêta reste désormais dans À propos, comme vous l’avez réglé, quand vous passez d’une bêta à une version finale."],
+  "it": ["Cerca versioni beta ora resta in Informazioni, come l’hai impostato, quando passi da una beta a una versione finale."],
+  "ja": ["ベータ版から正式版に移っても、「ベータ版を確認」は設定したまま、このアプリについての画面に残るようになりました。"],
+  "ko": ["베타에서 정식 버전으로 바꿔도 이제 ‘베타 버전 확인’이 설정한 그대로 정보 창에 남습니다."],
+  "pl": ["Sprawdzaj wersje beta zostaje teraz w oknie O programie, tak jak je ustawisz, także po przejściu z bety na wersję finalną."],
+  "pt": ["Buscar versões beta agora continua em Sobre, do jeito que você deixou, quando você passa de uma beta para uma versão final."],
+  "ru": ["Переключатель «Проверять бета-версии» теперь остаётся в окне «О программе» в выбранном положении и после перехода с беты на финальную версию."],
+  "uk": ["Перемикач «Перевіряти бета-версії» тепер залишається у вікні «Про програму» у вибраному положенні й після переходу з бети на фінальну версію."],
+  "zh": ["从测试版换到正式版后，“检查测试版”现在会保留在“关于”中，并保持你的设置。"]
+}
