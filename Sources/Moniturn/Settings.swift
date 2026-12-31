@@ -43,12 +43,11 @@ extension AppDelegate {
     @objc func showAbout() { showTab("about_tab") }
 
     func showTab(_ tab: String) {
-        NSApp.activate()
         if settingsWindow == nil { settingsWindow = makeSettingsWindow() }
         if let tabs = settingsWindow?.contentViewController as? NSTabViewController {
             tabs.selectedTabViewItemIndex = tabs.tabView.indexOfTabViewItem(withIdentifier: tab)
         }
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        settingsWindow?.openInFront()
     }
 
     /// The tabs were named in the old language. The window takes its title from a tab as it opens.
@@ -192,5 +191,15 @@ final class ShortcutField: NSStackView {
         stop()
         Moniturn.delegate.setShortcut(nil, for: action)
         show()
+    }
+}
+
+extension NSWindow {
+    /// macOS can refuse to activate a menu bar app while another app is in use, and then leaves its window behind that
+    /// app's. Ordered front regardless, it is seen anyway.
+    func openInFront() {
+        NSApp.activate()
+        makeKeyAndOrderFront(nil)
+        orderFrontRegardless()
     }
 }
