@@ -71,7 +71,8 @@ You need macOS 14 or later. Keep Moniturn in Applications: **Launch at login** a
 - When an Intel Mac wakes, the screens that are off come on for a few seconds, then go off again: with one off, macOS would leave every screen black.
 - To find screens that stay off after a sleep, Moniturn reads SkyLight's display list and keeps only real displays. That list also holds the chip's empty display slots (vendor 0, model 0), which are never shown as screens.
 - It stores its settings and each screen's name in its own preferences (`com.zolfer.moniturn`).
-- Over the network it only reads `latest.json` from this repo's latest GitHub release, and downloads the DMG when you update.
+- Over the network it reads `latest.json` from this repo's latest GitHub release, downloads the DMG when you update, and counts the copies in use.
+- For that count, a random ID made for this copy, that it was installed, updated or used that week, Moniturn's version, the macOS version and the chip type go to `stats.zolfer.com`: when it's first opened, when it's updated and otherwise once a week. No name, screen or shortcut is sent, your IP address isn't stored with it, and the data is deleted after 2 years. **Send usage data** in **Settings** turns it off, which also deletes the ID.
 
 ## Build from source
 

@@ -72,6 +72,8 @@ extension Strings {
         "update_now": "Update Now",
         "update_question": "You have {version}. Update now?",
         "updating_to": "Updating Moniturn to {version}",
+        "usage_data": "Send usage data",
+        "usage_data_note": "Counts the copies in use, with a random ID, the app’s version, your macOS version and chip type.",
         "version": "Version {version}",
         "virtual_screen": "Virtual screen",
         "website": "Website",

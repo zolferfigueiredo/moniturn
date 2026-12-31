@@ -88,6 +88,10 @@ struct GeneralSettings: View {
                         Text(tr("rotate_next"))
                         Text(tr("rotate_shortcut_info"))  // a grouped Form shows the second Text smaller, in grey
                     }
+                    Toggle(isOn: Binding(get: { sendsUsageData() }, set: { setUsageData($0) })) {
+                        Text(tr("usage_data"))
+                        Text(tr("usage_data_note"))
+                    }
                 }
             }
             .formStyle(.grouped)

@@ -347,6 +347,7 @@ nonisolated func run(_ process: Process) async throws {
 
 extension AppDelegate {
     @objc func autoCheck() {
+        Task { await reportUsage() }
         let every = TimeInterval(defaults.integer(forKey: "updateEvery"))
         guard updateCheckIsDue(last: defaults.object(forKey: "lastUpdateCheck") as? Date, every: every, now: .now) else { return }
         checkForUpdates(quiet: true)
