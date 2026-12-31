@@ -72,6 +72,8 @@ extension Strings {
         "update_now": "Uaktualnij teraz",
         "update_question": "Masz wersję {version}. Uaktualnić teraz?",
         "updating_to": "Uaktualnianie Moniturn do {version}",
+        "usage_data": "Wysyłaj dane o użyciu",
+        "usage_data_note": "Liczy używane kopie na podstawie losowego identyfikatora, wersji aplikacji, wersji macOS i typu układu.",
         "version": "Wersja {version}",
         "virtual_screen": "Ekran wirtualny",
         "website": "Strona",

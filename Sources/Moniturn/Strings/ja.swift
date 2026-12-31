@@ -72,6 +72,8 @@ extension Strings {
         "update_now": "今すぐアップデート",
         "update_question": "現在は {version} です。今すぐアップデートしますか？",
         "updating_to": "Moniturn を {version} にアップデート中",
+        "usage_data": "使用状況データを送信",
+        "usage_data_note": "使われているコピーの数を、ランダムなID、アプリのバージョン、macOSのバージョン、チップの種類で数えます。",
         "version": "バージョン {version}",
         "virtual_screen": "仮想画面",
         "website": "Web サイト",
