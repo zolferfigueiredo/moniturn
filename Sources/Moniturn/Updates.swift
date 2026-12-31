@@ -236,8 +236,7 @@ final class UpdateProgress: NSObject {
 
     func show() {
         Self.open = self
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        window.openInFront()
     }
 
     func step(_ text: String) { status.stringValue = text }

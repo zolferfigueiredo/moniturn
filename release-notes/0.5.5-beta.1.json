@@ -1,0 +1,16 @@
+{
+  "version": "0.5.5-beta.1",
+  "date": "2026-12-31",
+  "de": ["Die Fenster der App, wie die Einstellungen, öffnen sich jetzt immer vor anderen Apps."],
+  "en": ["The app’s windows, like Settings, now always open in front of other apps."],
+  "es": ["Las ventanas de la app, como Ajustes, ahora siempre se abren delante de las demás apps."],
+  "fr": ["Les fenêtres de l’app, comme Réglages, s’ouvrent désormais toujours devant les autres apps."],
+  "it": ["Le finestre dell’app, come Impostazioni, ora si aprono sempre davanti alle altre app."],
+  "ja": ["設定などのアプリのウインドウが、常にほかのアプリの手前に開くようになりました。"],
+  "ko": ["이제 설정 같은 앱 창이 항상 다른 앱 앞에 열립니다."],
+  "pl": ["Okna aplikacji, takie jak Ustawienia, otwierają się teraz zawsze przed innymi aplikacjami."],
+  "pt": ["As janelas do app, como os Ajustes, agora sempre abrem na frente dos outros apps."],
+  "ru": ["Окна приложения, например «Настройки», теперь всегда открываются поверх других приложений."],
+  "uk": ["Вікна застосунку, наприклад «Налаштування», тепер завжди відкриваються поверх інших застосунків."],
+  "zh": ["应用的窗口（如“设置”）现在总是在其他应用前面打开。"]
+}
