@@ -1,5 +1,4 @@
 import AppKit
-import UserNotifications
 import os
 
 let log = Logger(subsystem: "com.zolfer.moniturn", category: "app")
@@ -11,7 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var checking = false  // an update check or install is running
 
     /// Every setting with its default.
-    static let settings: [String: Any] = ["updateEvery": 604800]
+    static let settings: [String: Any] = ["updateEvery": isBeta(appVersion) ? 86400 : 604800]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         defaults.register(defaults: Self.settings)
@@ -20,12 +19,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false
         item.menu = menu
-        UNUserNotificationCenter.current().delegate = self
         installHotKeyHandler()
         setHotKeys(on: true)
 
-        let updates = Timer(timeInterval: 3600, target: self, selector: #selector(autoCheck), userInfo: nil, repeats: true)
-        updates.tolerance = 600
+        let updates = Timer(timeInterval: 600, target: self, selector: #selector(autoCheck), userInfo: nil, repeats: true)
+        updates.tolerance = 60
         RunLoop.main.add(updates, forMode: .common)
         rememberBeta(appVersion, in: defaults)
         autoCheck()

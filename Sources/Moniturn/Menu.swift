@@ -94,7 +94,8 @@ extension AppDelegate {
         }
         let choices = NSMenu()
         choices.autoenablesItems = false
-        for (seconds, name) in [(86400, tr("daily")), (604800, tr("weekly")), (0, tr("never"))] {
+        let hourly = offersHourly(appVersion, defaults) ? [(3600, tr("hourly"))] : []
+        for (seconds, name) in hourly + [(86400, tr("daily")), (604800, tr("weekly")), (0, tr("never"))] {
             let entry = NSMenuItem(title: name, action: #selector(chooseUpdateCheck), keyEquivalent: "")
             entry.target = self
             entry.tag = seconds
@@ -149,7 +150,7 @@ extension AppDelegate {
     }
 
     @objc func chooseUpdateCheck(_ sender: NSMenuItem) {
-        defaults.set(sender.tag, forKey: "updateEvery")
+        setUpdateEvery(sender.tag, in: defaults)
         log.notice("updateEvery = \(sender.tag, privacy: .public)")
     }
 

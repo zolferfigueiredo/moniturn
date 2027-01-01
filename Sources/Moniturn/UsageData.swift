@@ -29,7 +29,7 @@ private nonisolated let usageURL: URL? = {
     #endif
 }()
 
-/// True once the server has it. Offline or refused, it's simply due again at the next hourly check.
+/// True once the server has it. Offline or refused, it's simply due again at the next check.
 @concurrent nonisolated func sendUsage(_ message: UsageMessage) async -> Bool {
     guard let usageURL else { return false }
     var request = URLRequest(url: usageURL, timeoutInterval: 15)

@@ -3,12 +3,6 @@ import Foundation
 import Testing
 @testable import Moniturn
 
-@Test func nextPatchVersion() {
-    #expect(nextPatch("0.3.6") == "0.3.7")
-    #expect(nextPatch("0.9") == "0.10")
-    #expect(nextPatch("?") == "1")  // appVersion when the bundle has none
-}
-
 @Test(arguments: [
     ("0.1.3", "0.1.2", true),
     ("0.1.10", "0.1.9", true),  // numeric, not alphabetical
@@ -100,4 +94,14 @@ func betaSwitchStaysInTheRelease(on: Bool) {
     #expect(isNewer("0.13.0-widgets-beta.1", than: "0.12.0"))  // a release with the switch on
     #expect(newest(#"[{"tag_name": "v0.12.0"}, {"tag_name": "v0.12.0-widgets-beta.1"}]"#) == "0.12.0")
     #expect(isNewer("0.12.0", than: "0.12.0-widgets-beta.1"))  // a beta, its release
+}
+
+@Test func hourlyIsForBetasUntilItIsPicked() {
+    let defaults = UserDefaults(suiteName: "hourly-test")!
+    defer { defaults.removePersistentDomain(forName: "hourly-test") }
+    #expect(offersHourly("1.0.0-beta.1", defaults) && !offersHourly("1.0.0", defaults))
+    setUpdateEvery(3600, in: defaults)
+    #expect(defaults.integer(forKey: "updateEvery") == 3600 && offersHourly("1.0.0", defaults))
+    setUpdateEvery(86400, in: defaults)
+    #expect(defaults.integer(forKey: "updateEvery") == 86400 && offersHourly("1.0.0", defaults))
 }

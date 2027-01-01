@@ -52,7 +52,7 @@ You need macOS 14 or later. Keep Moniturn in Applications: **Launch at login** a
 - **Handles virtual screens too.** Screens another app draws, like OpenDisplay or BetterDisplay, turn off and on like the others. OpenDisplay disconnects when its screen stays off for more than about a minute: connect it again there to get it back. Moniturn never mirrors or rotates virtual screens, and one that another screen mirrors shows greyed out as **Virtual screen**.
 - **Your shortcuts.** Record others in **Settings**, or remove them.
 - **12 languages**, picked in **Settings**, the Mac's own by default.
-- **Updates itself** from GitHub releases: daily, weekly or never. Before you choose, the question lists what's new in each version since yours, in your language.
+- **Updates itself** from GitHub releases: daily, weekly or never: daily by default in a beta, weekly in a final version. A beta also has hourly, which stays once you pick it. Before you choose, the question lists what's new in each version since yours, in your language.
 
 ## Default shortcuts
 
