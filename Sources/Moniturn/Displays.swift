@@ -237,6 +237,24 @@ private func info(_ id: CGDirectDisplayID) -> [String: Any]? { infoDictionary?(i
 
 func isVirtual(_ id: CGDirectDisplayID) -> Bool { info(id).map(isVirtual) ?? false }
 
+/// Apple silicon still reports the vendor and model of a screen that was unplugged, so isRealDisplay lets it through. Its
+/// driver drops DisplayAttributes from the port as the cable goes, not as the screen powers down.
+nonisolated func isUnplugged(port: [String: Any]) -> Bool {
+    (port["external"] as? NSNumber)?.boolValue == true && port["DisplayAttributes"] == nil
+}
+
+private func isUnplugged(_ id: CGDirectDisplayID) -> Bool {
+    guard let location = info(id)?["IODisplayLocation"] as? String else { return false }
+    let port = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
+    guard port != IO_OBJECT_NULL else { return false }
+    defer { IOObjectRelease(port) }
+    var properties: Unmanaged<CFMutableDictionary>?
+    guard IORegistryEntryCreateCFProperties(port, &properties, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+        let port = properties?.takeRetainedValue() as? [String: Any]
+    else { return false }
+    return isUnplugged(port: port)
+}
+
 private nonisolated func drain(_ services: io_iterator_t) {
     while case let service = IOIteratorNext(services), service != IO_OBJECT_NULL { IOObjectRelease(service) }
 }
@@ -557,13 +575,14 @@ final class Displays: NSObject {
         airPlay.formUnion(online.filter { info($0).map(isAirPlay) ?? false })
         virtual.formUnion(online.filter { isVirtual($0) })
         if let displayList, displayList(UInt32(ids.count), &ids, &count) == .success {
+            let slots = ids.prefix(Int(count)), unplugged = slots.filter { !online.contains($0) && isUnplugged($0) }
             // AirPlay ended, or the app took its virtual screen away, while it was off: macOS drops the ID, and there is
             // no screen left to turn on.
-            off.subtract(airPlay.union(virtual).subtracting(ids.prefix(Int(count))))
+            off.subtract(airPlay.union(virtual).subtracting(slots).union(unplugged))
             // A closed lid takes the built-in screen offline, and it isn't one to turn on.
             off.formUnion(
-                ids.prefix(Int(count)).filter {
-                    !online.contains($0) && CGDisplayIsBuiltin($0) == 0 && $0 != anchor?.displayID
+                slots.filter {
+                    !online.contains($0) && !unplugged.contains($0) && CGDisplayIsBuiltin($0) == 0 && $0 != anchor?.displayID
                         && isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0)) && !isVirtual($0)
                 })
         }
