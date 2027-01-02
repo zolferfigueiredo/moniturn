@@ -22,6 +22,14 @@ nonisolated func isRealDisplay(vendor: UInt32, model: UInt32) -> Bool {
     return !none.contains(vendor) || !none.contains(model)
 }
 
+/// The screens turned off here that are still plugged in. An Intel Mac forgets the ID of one unplugged while it's off, but
+/// Displays.off keeps it, to put the screen back to sleep when its cable goes in again. `kept` have no cable to pull.
+nonisolated func pluggedIn(
+    _ off: Set<CGDirectDisplayID>, kept: Set<CGDirectDisplayID>, isKnown: (CGDirectDisplayID) -> Bool
+) -> Set<CGDirectDisplayID> {
+    off.filter { kept.contains($0) || isKnown($0) }
+}
+
 /// By name, and left to right within one model.
 nonisolated func alphabetical(_ screens: [Screen]) -> [Screen] {
     screens.sorted {
@@ -560,6 +568,12 @@ final class Displays: NSObject {
         return real.contains { real.contains(CGDisplayMirrorsDisplay($0)) }
     }
 
+    private var offAndPluggedIn: Set<CGDirectDisplayID> {
+        pluggedIn(off, kept: airPlay.union(virtual).union(builtInID.map { [$0] } ?? [])) {
+            isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0))
+        }
+    }
+
     /// The screens that are on, and the ones that are off: turned off here, or plugged in and off after a sleep.
     /// withLocked adds the locked virtual screens, for the menu to list.
     func screens(withLocked: Bool = false) -> [Screen] {
@@ -587,7 +601,7 @@ final class Displays: NSObject {
                 })
         }
         let locked: [CGDirectDisplayID] = withLocked ? self.online(locked: true) : []
-        let shown: [CGDirectDisplayID] = Array(Set(online).union(off)) + locked
+        let shown: [CGDirectDisplayID] = Array(Set(online).union(offAndPluggedIn)) + locked
         let list = shown.map { id in
             Screen(
                 id: id, name: names[String(id)] ?? "", x: frames[id]?.minX ?? .greatestFiniteMagnitude,
@@ -612,7 +626,7 @@ final class Displays: NSObject {
     func apply(lit wanted: Set<CGDirectDisplayID>, mirror: Bool, blackedOut: Bool = false) {
         if !blackedOut { blackout?.cancel() }  // a newer choice wins over one still waiting
         let online = online(), all = Set(online).union(off)
-        let lit = keepingOneOn(wanted, displays: all, off: off, main: CGMainDisplayID())
+        let lit = keepingOneOn(wanted, displays: all, off: offAndPluggedIn, main: CGMainDisplayID())
         guard lit != all.subtracting(off) || mirror != mirroring else { return }
         // A mirror of another app's virtual display reads as none, so it is left as it is.
         let mirrors = Dictionary(

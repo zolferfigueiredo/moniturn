@@ -1,16 +1,16 @@
 {
   "version": "0.5.5-beta.5",
   "date": "2027-01-02",
-  "de": ["Auf Macs mit Apple Chip bleibt ein abgesteckter Bildschirm nicht mehr im Menü stehen, als wäre er nur ausgeschaltet."],
-  "en": ["On Macs with Apple silicon, a screen you unplugged no longer stays in the menu as if it were only turned off."],
-  "es": ["En los Mac con chip de Apple, una pantalla desconectada ya no se queda en el menú como si solo estuviera apagada."],
-  "fr": ["Sur les Mac avec puce Apple, un écran débranché ne reste plus dans le menu comme s’il était seulement éteint."],
-  "it": ["Sui Mac con chip Apple, uno schermo scollegato non resta più nel menu come se fosse solo spento."],
-  "ja": ["Apple シリコン搭載の Mac で、ケーブルを抜いた画面が、オフになっているだけの画面としてメニューに残る問題を修正しました。"],
-  "ko": ["Apple Silicon Mac에서 케이블을 뽑은 화면이 꺼져 있을 뿐인 것처럼 메뉴에 계속 남아 있던 문제를 해결했습니다."],
-  "pl": ["Na Macach z układem Apple odłączony ekran nie pozostaje już w menu, jakby był tylko wyłączony."],
-  "pt": ["Em Macs com chip da Apple, uma tela desconectada não fica mais no menu como se estivesse só desligada."],
-  "ru": ["На Mac с чипом Apple отсоединённый экран больше не остаётся в меню, будто он просто выключен."],
-  "uk": ["На Mac із чипом Apple від’єднаний екран більше не залишається в меню, ніби він просто вимкнений."],
-  "zh": ["在搭载 Apple 芯片的 Mac 上，拔掉的屏幕不再像只是关闭了一样留在菜单中。"]
+  "de": ["Ein abgesteckter Bildschirm bleibt nicht mehr im Menü stehen, als wäre er nur ausgeschaltet."],
+  "en": ["A screen you unplugged no longer stays in the menu as if it were only turned off."],
+  "es": ["Una pantalla desconectada ya no se queda en el menú como si solo estuviera apagada."],
+  "fr": ["Un écran débranché ne reste plus dans le menu comme s’il était seulement éteint."],
+  "it": ["Uno schermo scollegato non resta più nel menu come se fosse solo spento."],
+  "ja": ["ケーブルを抜いた画面が、オフになっているだけの画面としてメニューに残る問題を修正しました。"],
+  "ko": ["케이블을 뽑은 화면이 꺼져 있을 뿐인 것처럼 메뉴에 계속 남아 있던 문제를 해결했습니다."],
+  "pl": ["Odłączony ekran nie pozostaje już w menu, jakby był tylko wyłączony."],
+  "pt": ["Uma tela desconectada não fica mais no menu como se estivesse só desligada."],
+  "ru": ["Отсоединённый экран больше не остаётся в меню, будто он просто выключен."],
+  "uk": ["Від’єднаний екран більше не залишається в меню, ніби він просто вимкнений."],
+  "zh": ["拔掉的屏幕不再像只是关闭了一样留在菜单中。"]
 }
