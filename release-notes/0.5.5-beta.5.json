@@ -1,0 +1,16 @@
+{
+  "version": "0.5.5-beta.5",
+  "date": "2027-01-02",
+  "de": ["Ein abgesteckter Bildschirm bleibt nicht mehr im Menü stehen, als wäre er nur ausgeschaltet."],
+  "en": ["A screen you unplugged no longer stays in the menu as if it were only turned off."],
+  "es": ["Una pantalla desconectada ya no se queda en el menú como si solo estuviera apagada."],
+  "fr": ["Un écran débranché ne reste plus dans le menu comme s’il était seulement éteint."],
+  "it": ["Uno schermo scollegato non resta più nel menu come se fosse solo spento."],
+  "ja": ["ケーブルを抜いた画面が、オフになっているだけの画面としてメニューに残る問題を修正しました。"],
+  "ko": ["케이블을 뽑은 화면이 꺼져 있을 뿐인 것처럼 메뉴에 계속 남아 있던 문제를 해결했습니다."],
+  "pl": ["Odłączony ekran nie pozostaje już w menu, jakby był tylko wyłączony."],
+  "pt": ["Uma tela desconectada não fica mais no menu como se estivesse só desligada."],
+  "ru": ["Отсоединённый экран больше не остаётся в меню, будто он просто выключен."],
+  "uk": ["Від’єднаний екран більше не залишається в меню, ніби він просто вимкнений."],
+  "zh": ["拔掉的屏幕不再像只是关闭了一样留在菜单中。"]
+}

@@ -22,6 +22,14 @@ nonisolated func isRealDisplay(vendor: UInt32, model: UInt32) -> Bool {
     return !none.contains(vendor) || !none.contains(model)
 }
 
+/// The screens turned off here that are still plugged in. An Intel Mac forgets the ID of one unplugged while it's off, but
+/// Displays.off keeps it, to put the screen back to sleep when its cable goes in again. `kept` have no cable to pull.
+nonisolated func pluggedIn(
+    _ off: Set<CGDirectDisplayID>, kept: Set<CGDirectDisplayID>, isKnown: (CGDirectDisplayID) -> Bool
+) -> Set<CGDirectDisplayID> {
+    off.filter { kept.contains($0) || isKnown($0) }
+}
+
 /// By name, and left to right within one model.
 nonisolated func alphabetical(_ screens: [Screen]) -> [Screen] {
     screens.sorted {
@@ -236,6 +244,24 @@ nonisolated func isAirPlay(_ info: [String: Any]) -> Bool { (info["kCGDisplayIsA
 private func info(_ id: CGDirectDisplayID) -> [String: Any]? { infoDictionary?(id)?.takeRetainedValue() as? [String: Any] }
 
 func isVirtual(_ id: CGDirectDisplayID) -> Bool { info(id).map(isVirtual) ?? false }
+
+/// Apple silicon still reports the vendor and model of a screen that was unplugged, so isRealDisplay lets it through. Its
+/// driver drops DisplayAttributes from the port as the cable goes, not as the screen powers down.
+nonisolated func isUnplugged(port: [String: Any]) -> Bool {
+    (port["external"] as? NSNumber)?.boolValue == true && port["DisplayAttributes"] == nil
+}
+
+private func isUnplugged(_ id: CGDirectDisplayID) -> Bool {
+    guard let location = info(id)?["IODisplayLocation"] as? String else { return false }
+    let port = IORegistryEntryCopyFromPath(kIOMainPortDefault, location as CFString)
+    guard port != IO_OBJECT_NULL else { return false }
+    defer { IOObjectRelease(port) }
+    var properties: Unmanaged<CFMutableDictionary>?
+    guard IORegistryEntryCreateCFProperties(port, &properties, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+        let port = properties?.takeRetainedValue() as? [String: Any]
+    else { return false }
+    return isUnplugged(port: port)
+}
 
 private nonisolated func drain(_ services: io_iterator_t) {
     while case let service = IOIteratorNext(services), service != IO_OBJECT_NULL { IOObjectRelease(service) }
@@ -542,6 +568,12 @@ final class Displays: NSObject {
         return real.contains { real.contains(CGDisplayMirrorsDisplay($0)) }
     }
 
+    private var offAndPluggedIn: Set<CGDirectDisplayID> {
+        pluggedIn(off, kept: airPlay.union(virtual).union(builtInID.map { [$0] } ?? [])) {
+            isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0))
+        }
+    }
+
     /// The screens that are on, and the ones that are off: turned off here, or plugged in and off after a sleep.
     /// withLocked adds the locked virtual screens, for the menu to list.
     func screens(withLocked: Bool = false) -> [Screen] {
@@ -557,18 +589,19 @@ final class Displays: NSObject {
         airPlay.formUnion(online.filter { info($0).map(isAirPlay) ?? false })
         virtual.formUnion(online.filter { isVirtual($0) })
         if let displayList, displayList(UInt32(ids.count), &ids, &count) == .success {
+            let slots = ids.prefix(Int(count)), unplugged = slots.filter { !online.contains($0) && isUnplugged($0) }
             // AirPlay ended, or the app took its virtual screen away, while it was off: macOS drops the ID, and there is
             // no screen left to turn on.
-            off.subtract(airPlay.union(virtual).subtracting(ids.prefix(Int(count))))
+            off.subtract(airPlay.union(virtual).subtracting(slots).union(unplugged))
             // A closed lid takes the built-in screen offline, and it isn't one to turn on.
             off.formUnion(
-                ids.prefix(Int(count)).filter {
-                    !online.contains($0) && CGDisplayIsBuiltin($0) == 0 && $0 != anchor?.displayID
+                slots.filter {
+                    !online.contains($0) && !unplugged.contains($0) && CGDisplayIsBuiltin($0) == 0 && $0 != anchor?.displayID
                         && isRealDisplay(vendor: CGDisplayVendorNumber($0), model: CGDisplayModelNumber($0)) && !isVirtual($0)
                 })
         }
         let locked: [CGDirectDisplayID] = withLocked ? self.online(locked: true) : []
-        let shown: [CGDirectDisplayID] = Array(Set(online).union(off)) + locked
+        let shown: [CGDirectDisplayID] = Array(Set(online).union(offAndPluggedIn)) + locked
         let list = shown.map { id in
             Screen(
                 id: id, name: names[String(id)] ?? "", x: frames[id]?.minX ?? .greatestFiniteMagnitude,
@@ -593,7 +626,7 @@ final class Displays: NSObject {
     func apply(lit wanted: Set<CGDirectDisplayID>, mirror: Bool, blackedOut: Bool = false) {
         if !blackedOut { blackout?.cancel() }  // a newer choice wins over one still waiting
         let online = online(), all = Set(online).union(off)
-        let lit = keepingOneOn(wanted, displays: all, off: off, main: CGMainDisplayID())
+        let lit = keepingOneOn(wanted, displays: all, off: offAndPluggedIn, main: CGMainDisplayID())
         guard lit != all.subtracting(off) || mirror != mirroring else { return }
         // A mirror of another app's virtual display reads as none, so it is left as it is.
         let mirrors = Dictionary(

@@ -31,6 +31,26 @@ import Testing
     #expect(isBuiltIn(answer: 1))
 }
 
+// The ports of an M4 MacBook Air: the built-in screen's, one with a screen plugged in, and one it was unplugged from,
+// whose vendor and model macOS still reports.
+@Test func aScreenIsUnpluggedOnceItsPortHasNoAttributes() {
+    #expect(!isUnplugged(port: ["DisplayAttributes": ["ProductAttributes": [:]]]))
+    #expect(!isUnplugged(port: ["external": true, "DisplayAttributes": ["ProductAttributes": [:]]]))
+    #expect(isUnplugged(port: ["external": true]))
+    #expect(!isUnplugged(port: [:]))  // another driver's, which says neither
+}
+
+// 2 was unplugged from an Intel Mac while it was off, 3 is off and plugged in. 1 is the built-in screen, which macOS may not
+// know while it's off.
+@Test func aScreenUnpluggedWhileOffIsNotListed() {
+    #expect(pluggedIn([1, 2, 3], kept: [1]) { $0 == 3 } == [1, 3])
+}
+
+// 0x003f003e is an ID no screen has.
+@Test func macOSKnowsNoVendorForAScreenThatIsGone() {
+    #expect(!isRealDisplay(vendor: CGDisplayVendorNumber(0x003F_003E), model: CGDisplayModelNumber(0x003F_003E)))
+}
+
 // What CoreDisplay says of a screen on a cable, a TV on AirPlay and OpenDisplay's screen on an M4 MacBook Air.
 @Test func onlyOtherAppsScreensAreVirtual() {
     #expect(!isVirtual(["IODisplayLocation": "IOService:/AppleARMPE/arm-io", "kCGDisplayIsAirPlay": 0, "kCGDisplayIsVirtualDevice": 0]))

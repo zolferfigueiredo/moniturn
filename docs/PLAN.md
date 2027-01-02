@@ -49,6 +49,7 @@ The trigger is the sleep fix, commit 3f7e8b2 (`displays()` in Rectangle's `Displ
 - The screen list = online displays + displays Moniturn itself turned off. Never the raw slot list.
 - After sleep, an offline ID from `SLSGetDisplayList` counts only if it is a real display (non-zero vendor or
   model, or a UUID). Empty slots report none of these. To confirm on an external screen turned off (verification step 2).
+  On Apple silicon the slot of an unplugged screen keeps its vendor and model, so its port must also have `DisplayAttributes`.
 - Names come from `NSScreen.localizedName`, kept per display ID and never wiped while a screen is off.
   Two screens with the same name get "(left)" / "(right)" by position.
 - The last lit screen can't be turned off. A closed lid's built-in screen isn't listed.
